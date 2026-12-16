@@ -1,5 +1,7 @@
 # Remote application SDK
 
+Publishers can [test a preview on a disposable dev server](kit/.development/local-development.md) before submitting a release. Run `tests/dev.sh` to test the preview flow with simulated server transport.
+
 FutrX maintains this private repository. Publishers receive the files in
 [kit](kit/) inside their own repositories. They do not need access to this
 repository or another app. See [the developer instructions](kit/.development/README.md).
@@ -10,9 +12,9 @@ repository or another app. See [the developer instructions](kit/.development/REA
    architecture baseline empty. Run the tests in the SDK workflow and check
    a real package. Review changes to CI separately from application changes.
 2. After review, tag the exact main commit with its version, for example
-   `v1.0.0`. Keep tags immutable. A version change never updates an app manifest.
+   `v1.1.0`. Keep tags immutable. A version change never updates an app manifest.
 3. From a clean checkout at that tag, a FutrX owner with GitHub CLI and SSH
-   access can run `tools/rollout v1.0.0`. This discovers the active private app
+   access can run `tools/rollout v1.1.0`. This discovers the active private app
    repositories and fast-forwards their main branches, the template and the
    marketplace SDK mirror. It never force-pushes. Re-run after resolving a
    conflict. Bring main into any existing release branches before resubmitting.

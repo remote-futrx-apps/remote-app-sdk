@@ -21,6 +21,8 @@ if [[ -f $dir/infra/install.sh || -f $dir/infra/preinstall.sh || -f $dir/infra/p
         grep -q '[^[:space:]]' "$dir/infra/uninstall.sh" ||
         fail 'Custom provisioning requires a nonempty infra/uninstall.sh declared in application.json. Remove only resources your app creates.'
 fi
+# Preview builds share the same package and cleanup requirements.
+if [[ $# == 1 && $1 == --layout-only ]]; then exit 0; fi
 base=${1:-HEAD}
 base=$(git rev-parse --verify "$base^{commit}")
 if [[ $# -gt 0 ]] && ! git diff --quiet "$base" HEAD -- applications; then

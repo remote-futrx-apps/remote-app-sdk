@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: |
           node --test tests/*.test.cjs
+          tests/dev.sh
           cd kit
           tools/test-release
           go -C .development/guardrails/backend/architecture test ./...

@@ -1,5 +1,7 @@
 # Remote application SDK
 
+**[Try your first release locally and on your own development server](local-development.md)**. The walkthrough includes a working command, a test, a first install and a second push.
+
 Check [sdk-version](sdk-version) and [the exact Core revision](core.sha) for this repository.
 Developers can read and run these rules here without access to the central SDK repository.
 

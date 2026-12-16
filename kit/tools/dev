@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Build a single-app development copy of Remote. Never install into a live store.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fail() { echo "Preview: $*" >&2; exit 1; }
+usage() {
+    echo 'Usage: tools/dev check | tools/dev {push|reset} dev.example.com [ssh-private-key-path]'
+    echo 'Read .development/local-development.md first. Push and reset replace Remote on a disposable dev server.'
+}
+case ${1:-} in
+    check) [[ $# == 1 ]] || { usage; exit 2; } ;;
+    push|reset) [[ $# == 2 || $# == 3 ]] || { usage; exit 2; } ;;
+    -h|--help) usage; exit ;;
+    *) usage; exit 2 ;;
+esac
+action=$1
+[[ $(uname -s) == Linux ]] || fail 'Use Linux or WSL2.'
+case $(uname -m) in x86_64|aarch64) ;; *) fail 'Use Linux amd64 or arm64.' ;; esac
+repo=$(git remote get-url origin)
+repo=${repo##*/}
+repo=${repo%.git}
+[[ $repo =~ ^remote-app-([a-z0-9][a-z0-9-]{0,63})$ ]] || fail 'Run inside your remote-app-<id> clone.'
+id=${BASH_REMATCH[1]}
+src=applications/${id:0:1}/$id
+if [[ $action != reset ]]; then
+    [[ -f $src/application.json ]] || fail "Expected $src/application.json on your release branch."
+    GITHUB_REPOSITORY="$repo" tools/check --layout-only
+    tools/marketplace architecture "$id"
+fi
+if [[ $action != check ]]; then
+    host=$2
+    [[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z0-9-]+$ ]] || fail 'Use the DNS name of a disposable Remote server.'
+    key=$(realpath "${3:-$HOME/.ssh/id_ed25519}")
+    [[ -f $key && $key != "$PWD/"* ]] || fail 'Keep the SSH key outside the repository.'
+    known="$HOME/.ssh/known_hosts"
+    [[ -r $known ]] || fail 'Verify the server fingerprint over SSH first.'
+    target=$(ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes \
+        -o "UserKnownHostsFile=$known" "root@$host" bash -se -- "$id" <<'REMOTE'
+set -eu
+test "$(cat /etc/remote-app-preview)" = "$1"
+test ! -e "/opt/remote.futrx/data/app-packages/applications/$1"
+test -x /opt/remote.futrx/backend/remote
+uname -sm
+REMOTE
+    ) || fail 'Check SSH access, the preview marker and any conflicting marketplace installation.'
+    [[ $target == "$(uname -sm)" ]] || fail 'The dev server must have the same Linux CPU architecture.'
+fi
+
+pin=$(cat .development/core.sha)
+[[ $pin =~ ^[0-9a-f]{40}$ ]] || fail 'Invalid Core revision.'
+work=$(mktemp -d /tmp/remote-app-preview.XXXXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+core=$work/core
+git init -q "$core"
+git -C "$core" fetch -q --no-tags --depth=1 https://github.com/futrx-com/remote.futrx.git "$pin"
+git -C "$core" checkout -q --detach "$pin"
+export GOWORK=off
+if [[ $action != reset ]]; then
+    app=$core/applications/$id
+    package=$work/package
+    mkdir -p "$app" "$package"
+    cp -a "$src/." "$app/"
+    [[ -f $app/backend/main.go || -f $app/backend/container/main.go || -d $app/backend/container/cmd ]] ||
+        fail 'The starter needs a working Go host backend or container command. See .development/local-development.md.'
+    go -C "$core/backend" run ./cmd/validate-catalog "$core"
+    compile() {
+        echo "Compiling $1"
+        CGO_ENABLED=0 go -C "$core" build -trimpath -buildvcs=false -mod=readonly \
+            -ldflags='-s -w' -o "$package/bin/$1" "./applications/$id/backend$2"
+    }
+    if [[ -f $app/backend/main.go ]]; then compile host ''; fi
+    if [[ -f $app/backend/container/main.go ]]; then compile "container/$id" /container; fi
+    for cmd in "$app"/backend/container/cmd/*; do
+        [[ -e $cmd ]] || continue
+        name=${cmd##*/}
+        [[ $name =~ ^[a-z0-9][a-z0-9-]{0,63}$ && -f $cmd/main.go && ! -e $package/bin/container/$name ]] || fail "Invalid or duplicate container command $name"
+        compile "container/$name" "/container/cmd/$name"
+    done
+    [[ -d $package/bin ]] || fail 'Add a working host backend or container command. The binary runtime cannot preview a source-only starter.'
+    # Copy runtime assets only. Never transfer backend source, tests or repository files.
+    (
+        cd "$app"
+        cp application.json README.md "$package/"
+        for path in infra ui skills; do
+            [[ -d $path ]] || continue
+            while IFS= read -r -d '' file; do
+                case "$file" in
+                    */.*) fail "Hidden file $file" ;;
+                    infra/build-payload.sh|infra/remote-schedule) continue ;;
+                    infra/install.sh|infra/preinstall.sh|infra/uninstall.sh|infra/payload.tar.gz|infra/settings.json) ;;
+                    skills/*/SKILL.md|ui/*.js|ui/*.mjs|ui/*.css|ui/*.json|ui/*.html|ui/*.svg|ui/*.png|ui/*.woff|ui/*.woff2|ui/*.webp|ui/vendor/LICENSE|ui/vendor/LICENSE.txt|ui/vendor/*/LICENSE|ui/vendor/*/LICENSE.txt) ;;
+                    *) fail "Unexpected runtime asset $file" ;;
+                esac
+                cp --parents "$file" "$package/"
+            done < <(find "$path" -type f -print0)
+        done
+    )
+    mv "$app" "$work/source"
+    # Go ignores hidden files by default. Keep the loader's generated receipt.
+    sed -i 's|^//go:embed applications$|//go:embed all:applications|' "$core/catalog.go"
+    cp -r tools/preview "$core/backend/cmd/app-preview"
+    go -C "$core/backend" run ./cmd/app-preview "$id" "$package"
+    go -C "$core/backend" run ./cmd/app-preview "$id"
+    mv "$core/backend/cmd/app-preview" "$work/helper"
+    git -C "$core" add -f -- "applications/$id"
+fi
+if [[ $action == check ]]; then exit 0; fi
+
+# Use the existing Core deployment path and its storage and health checks.
+# The transient connection settings live outside the tree sent to the server.
+export QA_ENV_FILE="$work/connection"
+printf 'QA_SSH_HOST=%q\nQA_PUBLIC_HOST=%q\nQA_SSH_USER=root\nQA_SSH_KEY=%q\nQA_KNOWN_HOSTS_FILE=%q\n' \
+    "$host" "$host" "$key" "$known" > "$QA_ENV_FILE"
+echo "Deploying development Core $pin ($action) to $host"
+bash "$core/infra/qa/deploy-local.sh"

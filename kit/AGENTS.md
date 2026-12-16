@@ -1,5 +1,7 @@
 # Working on a Remote app
 
+See the [local development walkthrough](.development/local-development.md). Run `tools/dev check` to verify a preview. Only push or reset a disposable server when the developer explicitly requests it.
+
 Read [the SDK guide](.development/README.md) and the rules for each changed layer before editing.
 Work only in this app's directory under `applications/<first character>/<id>/`.
 Keep the application ID and its users' data intact. Never commit secrets, customer files or generated builds.
