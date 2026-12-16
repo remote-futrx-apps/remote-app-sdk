@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Run the catalog validator in a disposable copy. No release or signing step.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fail() { echo "Validation failed: $*" >&2; exit 1; }
+repo=${GITHUB_REPOSITORY:-$(git remote get-url origin)}
+repo=${repo##*/}
+repo=${repo%.git}
+id=${repo#remote-app-}
+[[ $repo == remote-app-* && $id =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "Expected remote-app-<id>."
+dir="applications/${id:0:1}/$id"
+[[ -f $dir/application.json && ! -L applications ]] || fail "Expected $dir/application.json."
+[[ -z $(find applications -mindepth 1 ! -path "applications/${id:0:1}" ! -path "$dir" ! -path "$dir/*" -print -quit) ]] ||
+    fail "Only $dir belongs in this repository."
+[[ -z $(find applications ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."
+version=$(jq -er '.version | strings | select(test("^[a-zA-Z0-9._-]+$"))' "$dir/application.json")
+# Core removes generated binaries and build markers. Authors own custom provisioning.
+if [[ -f $dir/infra/install.sh || -f $dir/infra/preinstall.sh || -f $dir/infra/payload.tar.gz ]] ||
+    jq -e '(.install // "") != "" or (.preinstall // "") != ""' "$dir/application.json" >/dev/null; then
+    jq -e '.uninstall == "infra/uninstall.sh"' "$dir/application.json" >/dev/null &&
+        grep -q '[^[:space:]]' "$dir/infra/uninstall.sh" ||
+        fail 'Custom provisioning requires a nonempty infra/uninstall.sh declared in application.json. Remove only resources your app creates.'
+fi
+base=${1:-HEAD}
+base=$(git rev-parse --verify "$base^{commit}")
+if [[ $# -gt 0 ]] && ! git diff --quiet "$base" HEAD -- applications; then
+    branch=${GITHUB_HEAD_REF:-$(git branch --show-current)}
+    if [[ $branch == release/* ]]; then
+        [[ $branch == "release/$version" ]] ||
+            fail "Branch $branch must match the application.json version $version."
+        [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && ${#version} -le 64 ]] ||
+            fail 'Use a numeric MAJOR.MINOR.PATCH version.'
+        git cat-file -e HEAD:CHANGELOG.md 2>/dev/null || fail "Commit CHANGELOG.md before review."
+        notes=$(git show HEAD:CHANGELOG.md | awk -v heading="## $version" '
+            /^## / {show = ($0 == heading); next}
+            show && /[^[:space:]]/ {print}
+        ')
+        [[ -n $notes && $notes != *'Describe this release.'* ]] ||
+            fail "Write release notes under ## $version in CHANGELOG.md and commit them."
+    fi
+    if git cat-file -e "$base:$dir/application.json" 2>/dev/null; then
+        old=$(git show "$base:$dir/application.json" | jq -r .version)
+        [[ $old != "$version" ]] || fail "Change application.json version before review."
+    fi
+    if git show-ref --verify --quiet "refs/tags/$id@$version"; then
+        fail "$id@$version has already been released."
+    fi
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+# Preserve the Git comparison base and include local edits in coverage.
+git clone -q --shared --no-checkout . "$work/app"
+git -C "$work/app" reset -q --mixed HEAD
+cp -a applications "$work/app/"
+# Node tests can start in either the catalog or the Go test copy in core.
+if [[ -d node_modules ]]; then ln -s "$PWD/node_modules" "$work/node_modules"; fi
+# Copy just the versioned SDK files, excluding any local dependencies.
+mkdir -p "$work/app/tools" "$work/app/.development"
+cp tools/marketplace "$work/app/tools/"
+tar --exclude=node_modules -cf - .development/guardrails | tar -xf - -C "$work/app"
+core=$(cat .development/core.sha)
+[[ $core =~ ^[a-f0-9]{40}$ ]] || fail "Invalid Core pin."
+git init -q "$work/core"
+git -C "$work/core" fetch -q --no-tags --depth=1 https://github.com/futrx-com/remote.futrx.git "$core"
+git -C "$work/core" checkout -q --detach "$core"
+cd "$work/app"
+CORE="$work/core" COVERAGE_BASE="$base" tools/marketplace check "$id"

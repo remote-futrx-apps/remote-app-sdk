@@ -1,0 +1,28 @@
+Futrx proprietary tooling license
+
+Copyright (c) 2026 Futrx. All rights reserved.
+
+These terms cover only original material owned by Futrx in the following
+repository files where present.
+
+  README.md
+  CONTRIBUTING.md
+  .gitignore
+  .github/CODEOWNERS
+  .github/pull_request_template.md
+  .github/workflows/validate.yml
+  .github/workflows/review.yml
+  tools/check
+  tools/start
+
+Futrx authorizes its maintainers and invited contributors to copy, modify
+and run this material for private development, testing and review of Remote
+applications, including creating private repositories from the template.
+Keep this notice with those copies. Other uses, publication, redistribution
+or sublicensing require written permission from Futrx, except as permitted
+by applicable law or a separate license.
+
+Application packages under applications/, generated application files,
+third-party materials and separately licensed code are outside these terms.
+Their respective licenses and ownership remain unchanged. These terms do
+not limit rights already granted under any other license.

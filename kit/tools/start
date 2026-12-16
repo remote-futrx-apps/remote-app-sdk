@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# != 3 || ! $1 =~ ^[a-z0-9][a-z0-9-]*$ || -z $2 || -z $3 ]]; then
+    echo 'Usage: tools/start <id> "<display name>" "<description>"' >&2
+    exit 1
+fi
+if [[ -e applications || -L applications ]]; then
+    echo "This repository already contains an application." >&2
+    exit 1
+fi
+app="applications/${1:0:1}/$1"
+mkdir -p "$app"
+jq -n --arg id "$1" --arg name "$2" --arg description "$3" \
+    '{ $id, $name, $description, version: "1.0.0", scopes: ["project"] }' > "$app/application.json"
+printf '# %s\n\n%s\n' "$2" "$3" > "$app/README.md"
+cat >> "$app/README.md" <<'NOTICE'
+
+## License
+
+Proprietary. The application rights holder reserves all rights except those
+granted under the repository's APPLICATION-LICENSE.md or a separate agreement.
+Third-party components retain their own licenses.
+NOTICE
+echo "Created $app. Add the implementation, tests, and operating instructions before review."

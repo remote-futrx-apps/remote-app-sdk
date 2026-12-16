@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run from the trusted SDK checkout as the organization owner. No app scripts.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $# == 1 && $1 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ $(git rev-parse "refs/tags/$1^{commit}") == "$(git rev-parse HEAD)" ]]
+[[ "$(cat kit/.development/sdk-version)" == "${1#v}" ]]
+[[ -z $(git status --porcelain) ]]
+tmp=$(mktemp -d)
+echo "Working directory: $tmp"
+gh repo list remote-futrx-apps --visibility private --limit 10000 --json name,isArchived \
+    --jq '.[] | select(.isArchived == false) | .name' > "$tmp/repos"
+grep -qx remote-app-template "$tmp/repos"
+sync_repo() {
+    local org=$1 repo=$2 dir="$tmp/$2"
+    git clone --quiet --single-branch -b main "git@github.com:$org/$repo.git" "$dir"
+    tools/sync "$dir"
+    tools/sync --verify "$dir"
+    if [[ $org == futrx-com ]]; then
+        git -C "$dir" add -f -- sdk
+    else
+        git -C "$dir" add -f -- .development .github tools AGENTS.md
+    fi
+    git -C "$dir" diff --cached --quiet && return 0
+    git -C "$dir" commit -qm "Apply Remote app SDK $version"
+    git -C "$dir" push origin HEAD:main
+}
+version=$1
+sync_repo futrx-com remote-marketplace
+sync_repo remote-futrx-apps remote-app-template
+while read -r repo; do
+    [[ $repo =~ ^remote-app-[a-z0-9][a-z0-9-]*$ && $repo != remote-app-template && $repo != remote-app-sdk ]] || continue
+    sync_repo remote-futrx-apps "$repo"
+done < "$tmp/repos"

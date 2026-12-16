@@ -1,0 +1,82 @@
+name: Application validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.25.13'
+          cache: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check submission boundaries
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --exit-code --no-ext-diff --no-textconv --name-only "$BASE" HEAD -- .github .development tools AGENTS.md || {
+            echo "::error::Restore SDK and workflow files from main before resubmitting."
+            exit 1
+          }
+      - name: Test release preparation offline
+        run: tools/test-release
+      - name: Test the starter on an empty template
+        if: (github.event_name != 'pull_request' || github.repository == 'remote-futrx-apps/remote-app-template') && hashFiles('applications/**/application.json') == ''
+        run: |
+          test ! -e applications
+          id=${GITHUB_REPOSITORY#*/remote-app-}
+          tools/start "$id" "Starter check" "Validate a project skill"
+          skill="applications/${id:0:1}/$id/skills/list-files"
+          mkdir -p "$skill"
+          printf '%s\n' --- 'name: list-files' 'description: List project files.' --- 'List top-level project files.' > "$skill/SKILL.md"
+      - name: Check application architecture
+        env:
+          ARCHITECTURE_REPORT: ${{ runner.temp }}/findings.json
+        run: |
+          id=${GITHUB_REPOSITORY#*/remote-app-}
+          tools/marketplace architecture "$id"
+      - name: Install Chromium for apps with browser tests
+        if: hashFiles('applications/**/tests/ui/*browser.test.mjs') != ''
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+          node_modules/.bin/playwright install --with-deps chromium
+      - name: Validate package, tests and coverage
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          FUTRX_BROWSER_TEST: '1'
+          ARCHITECTURE_REPORT: ${{ runner.temp }}/findings.json
+        run: |
+          if [[ -n "$BASE" ]]; then tools/check "$BASE"; else tools/check; fi
+      - name: Annotate validation findings
+        if: failure()
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = process.env.RUNNER_TEMP + '/findings.json';
+            if (!fs.existsSync(path)) return;
+            const report = JSON.parse(fs.readFileSync(path, 'utf8'));
+            for (const p of report.problems.slice(0, 40)) {
+              core.error(p.fix || p.guardrail?.quote || p.code,
+                {file: p.file, startLine: p.line || 1, title: p.title});
+            }
