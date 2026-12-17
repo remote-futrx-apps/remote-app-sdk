@@ -1,6 +1,6 @@
 # Remote application SDK
 
-Publishers can [test a preview on a disposable dev server](kit/.development/local-development.md) before submitting a release. Run `tests/dev.sh` to test the preview flow with simulated server transport.
+Publishers can build unsigned private ZIPs with `tools/build` or [test a preview on a disposable dev server](kit/.development/local-development.md) before submitting a release. Run `tests/dev.sh` to test the preview flow with simulated server transport.
 
 FutrX maintains this private repository. Publishers receive the files in
 [kit](kit/) inside their own repositories. They do not need access to this

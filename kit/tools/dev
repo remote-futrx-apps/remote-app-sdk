@@ -8,7 +8,7 @@ usage() {
     echo 'Read .development/local-development.md first. Push and reset replace Remote on a disposable dev server.'
 }
 case ${1:-} in
-    check) [[ $# == 1 ]] || { usage; exit 2; } ;;
+    package|check) [[ $# == 1 ]] || { usage; exit 2; } ;;
     push|reset) [[ $# == 2 || $# == 3 ]] || { usage; exit 2; } ;;
     -h|--help) usage; exit ;;
     *) usage; exit 2 ;;
@@ -16,18 +16,28 @@ esac
 action=$1
 [[ $(uname -s) == Linux ]] || fail 'Use Linux or WSL2.'
 case $(uname -m) in x86_64|aarch64) ;; *) fail 'Use Linux amd64 or arm64.' ;; esac
-repo=$(git remote get-url origin)
-repo=${repo##*/}
-repo=${repo%.git}
-[[ $repo =~ ^remote-app-([a-z0-9][a-z0-9-]{0,63})$ ]] || fail 'Run inside your remote-app-<id> clone.'
-id=${BASH_REMATCH[1]}
+if [[ $action == package ]]; then
+    manifests=(applications/*/*/application.json)
+    [[ ${#manifests[@]} == 1 && -f ${manifests[0]} ]] || fail 'Expected one application.'
+    id=$(jq -er .id "${manifests[0]}")
+    [[ $id =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || fail 'Invalid application ID.'
+    repo="remote-app-$id"
+    version=$(jq -er .version "${manifests[0]}")
+    [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && ${#version} -le 64 ]] || fail 'Set a numeric MAJOR.MINOR.PATCH version.'
+else
+    repo=$(git remote get-url origin)
+    repo=${repo##*/}
+    repo=${repo%.git}
+    [[ $repo =~ ^remote-app-([a-z0-9][a-z0-9-]{0,63})$ ]] || fail 'Run inside your remote-app-<id> clone.'
+    id=${BASH_REMATCH[1]}
+fi
 src=applications/${id:0:1}/$id
 if [[ $action != reset ]]; then
     [[ -f $src/application.json ]] || fail "Expected $src/application.json on your release branch."
     GITHUB_REPOSITORY="$repo" tools/check --layout-only
     tools/marketplace architecture "$id"
 fi
-if [[ $action != check ]]; then
+if [[ $action == push || $action == reset ]]; then
     host=$2
     [[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z0-9-]+$ ]] || fail 'Use the DNS name of a disposable Remote server.'
     key=$(realpath "${3:-$HOME/.ssh/id_ed25519}")
@@ -63,20 +73,6 @@ if [[ $action != reset ]]; then
     [[ -f $app/backend/main.go || -f $app/backend/container/main.go || -d $app/backend/container/cmd ]] ||
         fail 'The starter needs a working Go host backend or container command. See .development/local-development.md.'
     go -C "$core/backend" run ./cmd/validate-catalog "$core"
-    compile() {
-        echo "Compiling $1"
-        CGO_ENABLED=0 go -C "$core" build -trimpath -buildvcs=false -mod=readonly \
-            -ldflags='-s -w' -o "$package/bin/$1" "./applications/$id/backend$2"
-    }
-    if [[ -f $app/backend/main.go ]]; then compile host ''; fi
-    if [[ -f $app/backend/container/main.go ]]; then compile "container/$id" /container; fi
-    for cmd in "$app"/backend/container/cmd/*; do
-        [[ -e $cmd ]] || continue
-        name=${cmd##*/}
-        [[ $name =~ ^[a-z0-9][a-z0-9-]{0,63}$ && -f $cmd/main.go && ! -e $package/bin/container/$name ]] || fail "Invalid or duplicate container command $name"
-        compile "container/$name" "/container/cmd/$name"
-    done
-    [[ -d $package/bin ]] || fail 'Add a working host backend or container command. The binary runtime cannot preview a source-only starter.'
     # Copy runtime assets only. Never transfer backend source, tests or repository files.
     (
         cd "$app"
@@ -95,6 +91,32 @@ if [[ $action != reset ]]; then
             done < <(find "$path" -type f -print0)
         done
     )
+    targets=("$(go env GOARCH)")
+    if [[ $action == package ]]; then
+        targets=(amd64 arm64)
+        mkdir -p dist
+    fi
+    for arch in "${targets[@]}"; do
+        rm -rf -- "$package/bin"
+        compile() {
+            echo "Compiling $1"
+            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go -C "$core" build -trimpath -buildvcs=false -mod=readonly \
+                -ldflags='-s -w' -o "$package/bin/$1" "./applications/$id/backend$2"
+        }
+        if [[ -f $app/backend/main.go ]]; then compile host ''; fi
+        if [[ -f $app/backend/container/main.go ]]; then compile "container/$id" /container; fi
+        for cmd in "$app"/backend/container/cmd/*; do
+            [[ -e $cmd ]] || continue
+            name=${cmd##*/}
+            [[ $name =~ ^[a-z0-9][a-z0-9-]{0,63}$ && -f $cmd/main.go && ! -e $package/bin/container/$name ]] || fail "Invalid or duplicate container command $name"
+            compile "container/$name" "/container/cmd/$name"
+        done
+        [[ -d $package/bin ]] || fail 'Add a working host backend or container command. The binary runtime cannot preview a source-only starter.'
+        if [[ $action == package ]]; then
+            go -C tools/pack run . "$id" "$arch" "$package" "$PWD/dist"
+        fi
+    done
+    if [[ $action == package ]]; then exit 0; fi
     mv "$app" "$work/source"
     # Go ignores hidden files by default. Keep the loader's generated receipt.
     sed -i 's|^//go:embed applications$|//go:embed all:applications|' "$core/catalog.go"

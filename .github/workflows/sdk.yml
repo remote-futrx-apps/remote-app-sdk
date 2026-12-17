@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - run: |
           node --test tests/*.test.cjs
+          go -C kit/tools/pack test ./...
+          go -C kit/tools/pack vet ./...
           tests/dev.sh
           cd kit
           tools/test-release
