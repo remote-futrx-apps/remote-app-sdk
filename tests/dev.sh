@@ -35,6 +35,18 @@ func Example() {
 }
 GO
 GITHUB_REPOSITORY=remote-apps/remote-app-sample tools/check
+git remote remove origin
+tools/build
+git remote add origin https://github.com/remote-futrx-apps/remote-app-sample.git
+for arch in amd64 arm64; do
+    zip="dist/sample@1.0.0-linux-$arch.zip"
+    unzip -Z1 "$zip" | sort > "$tmp/members"
+    printf '%s\n' sample/README.md sample/application.json sample/bin/container/sample | diff -u - "$tmp/members"
+    unzip -p "$zip" sample/bin/container/sample > "$tmp/$arch"
+done
+! cmp -s "$tmp/amd64" "$tmp/arm64" || exit 1
+chmod +x "$tmp/$(go env GOARCH)"
+test "$("$tmp/$(go env GOARCH)")" = 'First build'
 cp "$app/application.json" "$tmp/original"
 mkdir -p "$tmp/home/.ssh"
 touch "$tmp/home/.ssh/"{known_hosts,id_ed25519}

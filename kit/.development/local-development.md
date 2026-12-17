@@ -1,4 +1,26 @@
-# Try your first release on your own server
+# Build a private application
+
+Run `./tools/build` from the SDK-equipped application repository on Linux
+or WSL2. Use the prerequisites below and one application under
+`applications/<first letter>/<id>/`. The build reads local edits, requires
+a numeric MAJOR.MINOR.PATCH version and needs no Git remote or publishing
+credentials. It fetches pinned Core and tool dependencies. The source stays
+on your machine.
+
+Choose the matching `dist/<id>@<version>-linux-amd64.zip` or
+`dist/<id>@<version>-linux-arm64.zip`. Each includes static executables,
+the manifest, README, skills, supported infrastructure files and UI assets.
+The builder minifies first-party JavaScript and CSS. Inspect scripts, skills
+and browser assets for sensitive data before sharing a ZIP.
+
+On a Remote release with Developer Mode, open Settings → Applications →
+Installed. Enable Developer Mode and upload the matching ZIP. The server
+checks the signed catalog for reserved IDs. Install the app in its intended
+scope. For updates, increase the version and repeat. These builds are
+unsigned and receive no marketplace review. Trusting one can grant code
+access to the server and users’ sessions.
+
+## Try your first release on your own server
 
 You can try uncommitted changes before opening a pull request. Run these
 commands from your private app clone, on `release/1.0.0` for the first release.

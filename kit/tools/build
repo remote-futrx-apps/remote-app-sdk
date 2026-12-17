@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Build local application archives without touching a server.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if (( $# )); then echo 'Usage: tools/build' >&2; exit 2; fi
+exec tools/dev package
