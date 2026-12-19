@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Real pinned Core, compiler and catalog. Only server transport is simulated.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export PREVIEW_TEST=$tmp
 mkdir "$tmp/checkout" "$tmp/bin"
-tar --exclude=node_modules -C kit -cf - . | tar -C "$tmp/checkout" -xf -
+git ls-files -z | tar --null -T - -cf - | tar -C "$tmp/checkout" -xf -
 cd "$tmp/checkout"
 git init -q
 git remote add origin https://github.com/remote-futrx-apps/remote-app-sample.git

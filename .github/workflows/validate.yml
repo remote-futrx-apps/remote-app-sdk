@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Check submission boundaries
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.repository != 'remote-futrx-apps/remote-app-sdk'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -41,7 +41,7 @@ jobs:
       - name: Test release preparation offline
         run: tools/test-release
       - name: Test the starter on an empty template
-        if: (github.event_name != 'pull_request' || github.repository == 'remote-futrx-apps/remote-app-template') && hashFiles('applications/**/application.json') == ''
+        if: (github.event_name != 'pull_request' || github.repository == 'remote-futrx-apps/remote-app-sdk') && hashFiles('applications/**/application.json') == ''
         run: |
           test ! -e applications
           id=${GITHUB_REPOSITORY#*/remote-app-}

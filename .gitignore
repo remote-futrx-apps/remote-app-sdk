@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.qa.env
+.core/
+node_modules/
+dist/
+coverage/

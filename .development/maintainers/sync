@@ -4,7 +4,10 @@ import argparse
 from pathlib import Path
 import subprocess
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
+# Files FutrX manages in every app repository. The rest belongs to each app.
+managed = ('.development/', '.github/', 'tools/')
+validator = ('.development/', 'tools/check', 'tools/marketplace')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--verify', action='store_true', help='fail on drift without writing')
 parser.add_argument('targets', nargs='+', type=Path)
@@ -23,11 +26,14 @@ def mirror(target):
         raise SystemExit('Cannot synchronize the source into itself')
     base = target / 'sdk' if market else target
     files = {}
-    for entry in git('ls-tree', '-r', '-z', 'HEAD:kit').split(b'\0'):
+    for entry in git('ls-tree', '-r', '-z', 'HEAD').split(b'\0'):
         if not entry:
             continue
         meta, name = entry.decode().split('\t', 1)
-        if market and not (name.startswith('.development/') or name in ('tools/check','tools/marketplace')):
+        if not (name == 'AGENTS.md' or name.startswith(managed)):
+            continue
+        # The marketplace keeps its own copy of the checks, without author tools.
+        if market and (not name.startswith(validator) or name.startswith('.development/maintainers/')):
             continue
         mode, kind, oid = meta.split()
         if kind != 'blob' or mode not in ('100644','100755'):
