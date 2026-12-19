@@ -1,28 +1,32 @@
-Futrx proprietary tooling license
+Remote application SDK license
 
-Copyright (c) 2026 Futrx. All rights reserved.
+Copyright (c) 2026 Futrx.
 
-These terms cover only original material owned by Futrx in the following
-repository files where present.
+These terms cover the original material owned by Futrx in this repository,
+except for the items listed under "Not covered" below.
 
-  README.md
-  CONTRIBUTING.md
-  .gitignore
-  .github/CODEOWNERS
-  .github/pull_request_template.md
-  .github/workflows/validate.yml
-  .github/workflows/review.yml
-  tools/check
-  tools/start
+Anyone may use, copy, modify and run this material to build, test and
+distribute applications for Remote. This includes private applications that
+are never submitted to the marketplace. You may keep the material in the
+repository of such an application and share it as part of that repository.
+Keep this notice with those copies.
 
-Futrx authorizes its maintainers and invited contributors to copy, modify
-and run this material for private development, testing and review of Remote
-applications, including creating private repositories from the template.
-Keep this notice with those copies. Other uses, publication, redistribution
-or sublicensing require written permission from Futrx, except as permitted
-by applicable law or a separate license.
+Applications you build with this material are yours. These terms place no
+conditions on them.
 
-Application packages under applications/, generated application files,
-third-party materials and separately licensed code are outside these terms.
-Their respective licenses and ownership remain unchanged. These terms do
-not limit rights already granted under any other license.
+Any other use, including selling this material or distributing it separately
+from an application for Remote, requires written permission from Futrx,
+except as permitted by applicable law or a separate license.
+
+This material is provided "as is", without warranty of any kind. Futrx is not
+liable for any claim or damages arising from its use.
+
+Not covered
+
+  .development/guardrails/ and tools/marketplace are licensed under
+  AGPL-3.0-or-later. See .development/guardrails/LICENSE.
+
+  Application packages under applications/ and third-party materials keep
+  their own licenses and ownership.
+
+These terms do not limit rights already granted under any other license.

@@ -1,38 +1,69 @@
 # Remote application SDK
 
-Publishers can build unsigned private ZIPs with `tools/build` or [test a preview on a disposable dev server](kit/.development/local-development.md) before submitting a release. Run `tests/dev.sh` to test the preview flow with simulated server transport.
+Everything you need to build an app for [Remote](https://remote.futrx.com/).
+Use this repository as the starting point for a new app. There are two ways
+to ship one.
 
-FutrX maintains this private repository. Publishers receive the files in
-[kit](kit/) inside their own repositories. They do not need access to this
-repository or another app. See [the developer instructions](kit/.development/README.md).
+| | Private app | Marketplace app |
+| --- | --- | --- |
+| **Who can install it** | You, on servers where you are an administrator | Any Remote administrator |
+| **Approval** | None | FutrX approves you once and reviews every release |
+| **Signed** | No. The server needs Developer Mode | Yes, by FutrX after review |
+| **Start here** | [Build a private app](#build-a-private-app) | [Create an application](https://remote.futrx.com/apps/create/) |
 
-## Release the SDK
+## Build a private app
 
-1. Edit the kit here, including its Core commit and SDK version. Keep the
-   architecture baseline empty. Run the tests in the SDK workflow and check
-   a real package. Review changes to CI separately from application changes.
-2. After review, tag the exact main commit with its version, for example
-   `v1.1.0`. Keep tags immutable. A version change never updates an app manifest.
-3. From a clean checkout at that tag, a FutrX owner with GitHub CLI and SSH
-   access can run `tools/rollout v1.1.0`. This discovers the active private app
-   repositories and fast-forwards their main branches, the template and the
-   marketplace SDK mirror. It never force-pushes. Re-run after resolving a
-   conflict. Bring main into any existing release branches before resubmitting.
-4. To stage a change without pushing, use `tools/sync ../remote-app-example`.
-   Append additional checkout paths to update them together. Use
-   `tools/sync --verify ../remote-app-example ../remote-marketplace` to
-   detect different or missing SDK files. Manually retire obsolete paths
-   when a file is removed from the kit. Do not copy application code here.
+Use Linux or WSL2 with Git, Bash, jq, tar, Go 1.25.13, Node 22 and npm.
 
-The SDK includes the application checker adapted from the d4f32c34 revision
-of Futrx remote-applications. It retains the original AGPL notice and source
-under [guardrails](kit/.development/guardrails/LICENSE). The checker's old
-packaging, signing and publication commands are excluded. The Go SDK and
-loader are supplied by the pinned public Remote Core. Only maintainers
-should be able to change marketplace inputs and trusted workflows.
+1. Select **Use this template** on GitHub and name your repository
+   `remote-app-<id>`. Clone it and create the app with the same ID.
 
-PR validation has read access. The privileged feedback workflow uses only
-the target branch's script, GitHub metadata and job results. It marks
-failed submissions rejected, rechecks new commits, and never grants merge
-or publication approval. Labels are advisory. The independent pre-signing
-workflow uses its own copy of this kit and ignores submitted tooling.
+   ```sh
+   tools/start my-tool "My tool" "What it does for the user"
+   ```
+
+2. Write the app in `applications/m/my-tool/`. It needs a Go host backend
+   or container command, and tests. The [walkthrough](.development/local-development.md)
+   has a small working example to copy.
+3. Build it. This runs the architecture checks and writes one ZIP for each
+   CPU architecture to `dist/`.
+
+   ```sh
+   tools/build
+   ```
+
+4. On your Remote server, open **Settings → Applications → Installed**, turn
+   on **Developer Mode** and choose **Upload private application**. Pick the
+   ZIP for the architecture shown there, then install the app.
+
+To update it, increase `version` in `application.json`, build and upload again.
+
+**Only upload code you trust.** A private app is unsigned and nobody has
+reviewed it. It can run with the server's privileges and act as signed-in
+users. Developer Mode is off by default.
+
+## Publish in the marketplace
+
+Start from [Create an application](https://remote.futrx.com/apps/create/).
+It sets up a private repository for you with this SDK included. Work on its
+`release/1.0.0` branch and follow [Develop and release your app](CONTRIBUTING.md).
+If you cloned `main` and see no application, run `git fetch origin` and
+`git switch release/1.0.0`.
+
+FutrX signs approved releases. The signing key is never part of this SDK.
+
+## Reference
+
+- [SDK rules and checks](.development/README.md)
+- [Developer guide](https://docs.remote.futrx.com/dev/installable-applications/)
+- [Publishing guide](https://docs.remote.futrx.com/dev/installable-applications/publishing/)
+- [Maintaining the SDK](.development/maintainers/README.md), for FutrX only
+
+## Licensing
+
+You own the app you write. [LICENSE](LICENSE) covers the SDK's tooling, and the
+architecture checks keep their [AGPL license](.development/guardrails/LICENSE).
+New apps start under [private development terms](APPLICATION-LICENSE.md). Change
+them if you want to, and record the rights holder and any third-party licenses
+in the app's README. Agree on distribution terms with FutrX before publishing
+in the marketplace.

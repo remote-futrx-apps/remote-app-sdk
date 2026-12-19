@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const review = require('../kit/.github/scripts/review.cjs');
+const review = require('../../../.github/scripts/review.cjs');
 
 function fixture() {
   const sha='a'.repeat(40);

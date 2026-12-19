@@ -4,6 +4,8 @@ permissions:
   contents: read
 jobs:
   test:
+    # New apps start as a copy of this repository. Only test the SDK here.
+    if: github.repository == 'remote-futrx-apps/remote-app-sdk'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -18,11 +20,10 @@ jobs:
         with:
           node-version: 22
       - run: |
-          node --test tests/*.test.cjs
-          go -C kit/tools/pack test ./...
-          go -C kit/tools/pack vet ./...
-          tests/dev.sh
-          cd kit
+          node --test .development/maintainers/tests/*.test.cjs
+          go -C tools/pack test ./...
+          go -C tools/pack vet ./...
+          .development/maintainers/tests/dev.sh
           tools/test-release
           go -C .development/guardrails/backend/architecture test ./...
           go -C .development/guardrails/backend/architecture vet ./...
