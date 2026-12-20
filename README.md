@@ -7,7 +7,7 @@ to ship one.
 | | Private app | Marketplace app |
 | --- | --- | --- |
 | **Who can install it** | You, on servers where you are an administrator | Any Remote administrator |
-| **Approval** | None | FutrX approves you once and reviews every release |
+| **Approval** | None | FutrX approves you once, then checks and approves every release |
 | **Signed** | No. The server needs Developer Mode | Yes, by FutrX after review |
 | **Start here** | [Build a private app](#build-a-private-app) | [Create an application](https://remote.futrx.com/apps/create/) |
 
@@ -45,10 +45,17 @@ users. Developer Mode is off by default.
 ## Publish in the marketplace
 
 Start from [Create an application](https://remote.futrx.com/apps/create/).
-It sets up a private repository for you with this SDK included. Work on its
-`release/1.0.0` branch and follow [Develop and release your app](CONTRIBUTING.md).
-If you cloned `main` and see no application, run `git fetch origin` and
-`git switch release/1.0.0`.
+It sets up a private repository for you with this SDK and your new app on `main`.
+
+1. Build the app in feature branches and merge them into `main`.
+2. On GitHub, open **Releases → Draft a new release**, use a tag like `v1.0.0`
+   and select **Publish release**. This asks FutrX to check that version.
+3. If something needs fixing, the release becomes a draft again. Fix it and publish
+   the same version again.
+
+Your app goes live after it passes and FutrX approves it. The check includes an
+automated security review, which sends the app's code to Anthropic's Claude.
+Follow [Develop and release your app](CONTRIBUTING.md) for the details.
 
 FutrX signs approved releases. The signing key is never part of this SDK.
 

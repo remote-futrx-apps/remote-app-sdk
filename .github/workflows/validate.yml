@@ -34,12 +34,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git diff --exit-code --no-ext-diff --no-textconv --name-only "$BASE" HEAD -- .github .development tools AGENTS.md || {
+          git diff --exit-code --no-ext-diff --no-textconv --name-only "$BASE" HEAD -- .github .development tools AGENTS.md CONTRIBUTING.md || {
             echo "::error::Restore SDK and workflow files from main before resubmitting."
             exit 1
           }
-      - name: Test release preparation offline
-        run: tools/test-release
       - name: Test the starter on an empty template
         if: (github.event_name != 'pull_request' || github.repository == 'remote-futrx-apps/remote-app-sdk') && hashFiles('applications/**/application.json') == ''
         run: |

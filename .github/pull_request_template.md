@@ -1,36 +1,19 @@
-## Change and version
+## Change
 
-Describe the user-visible change, the new version and any upgrade or removal steps.
+Describe what changes for users, and any steps they need when they update or remove the app.
 
 ## Access and data
 
-List new host or container privileges, commands, downloads, network destinations,
-credentials and stored data. Explain why the app needs them.
+List new privileges, commands, downloads, network addresses, credentials and stored data.
+Explain why the app needs them. Name any new third-party code and its license.
 
-## Architecture and cleanup
+## Checks
 
-- [ ] I followed the rules in `.development/guardrails/` and tested the affected layers.
-- [ ] I listed resources created by provisioning, cleanup after partial installation, and retained project data.
+- [ ] I ran `tools/check origin/main` after committing.
+- [ ] I followed the rules in `.development/guardrails/` and tested the layers I changed.
+- [ ] I updated the app's README.
+- [ ] Anything the app sets up on a server is removed when it is uninstalled.
 
-## Rights and licenses
+List what you tested by hand, the results and any gaps.
 
-Identify any new third-party components, their licenses and the location of
-their notices. Confirm you have permission to submit your changes under the
-applicable terms.
-
-## Release notes
-
-- [ ] The release branch, manifest version and changelog heading agree.
-- [ ] I described upgrade steps, compatibility and any data users should back up.
-
-## Verification
-
-- [ ] I ran `tools/check origin/main` after committing the changes.
-- [ ] I documented installation, use, upgrade and removal in the package README.
-- [ ] I listed manual checks, results and any gaps below.
-
-## Reviewer checklist
-
-- [ ] Check the source, dependencies, licenses and permissions against the description.
-- [ ] Review authorization, secrets, pinned downloads and cleanup.
-- [ ] Verify the checks passed for the current revision before approving it.
+Merging does not put the app live. See [how to publish a release](../CONTRIBUTING.md#publish-a-release).

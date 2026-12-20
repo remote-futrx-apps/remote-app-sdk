@@ -20,11 +20,11 @@ scope. For updates, increase the version and repeat. These builds are
 unsigned and receive no marketplace review. Trusting one can grant code
 access to the server and users’ sessions.
 
-## Try your first release on your own server
+## Try your app on your own server
 
-You can try uncommitted changes before opening a pull request. Run these
-commands from your private app clone, on `release/1.0.0` for the first release.
-Keep the manifest at `1.0.0` throughout development. Substitute your app ID for
+You can try uncommitted changes before merging or publishing them. Run these
+commands from your private app clone, on any branch.
+Keep the manifest at `1.0.0` until your first version is live. Substitute your app ID for
 `sample` and your development server's DNS name for `dev.example.com`.
 
 | Command | What it does |
@@ -32,7 +32,7 @@ Keep the manifest at `1.0.0` throughout development. Substitute your app ID for
 | `tools/check` | Runs the loader, architecture rules, tests and coverage locally. |
 | `tools/dev check` | Compiles a preview and checks that the Remote runtime can load it. Requires no server. |
 | `tools/dev push dev.example.com` | Builds from local files and replaces Remote on your dedicated development machine. |
-| `git push origin HEAD` | Sends committed changes to your private GitHub branch for review. |
+| `git push origin HEAD` | Sends committed changes to your private GitHub repository. |
 
 **Use a disposable server with test data only.** A preview rebuilds Remote
 itself, runs Core migrations and restarts the service. Host backends can run
@@ -48,7 +48,7 @@ and dependencies. No access to other apps or marketplace credentials is needed.
 The portal has already created your manifest and README. A server preview needs
 a working Go host backend or container command. If you have one, skip the
 example. For a first exercise in a fresh `sample` app, create these two files.
-Replace the example with your own functionality before submitting.
+Replace the example with your own functionality before your first release.
 
 `applications/s/sample/backend/container/cmd/sample/main.go`
 
@@ -142,7 +142,5 @@ version or undo data migrations. Delete the preview marker on the server
 when finished, or dispose of the machine. If a deployment fails, inspect
 `journalctl -u remote.futrx` on the test server before retrying.
 
-For your first submission, complete `CHANGELOG.md` and follow the
-[submission instructions](../CONTRIBUTING.md#submit-a-version). After
-your first release merges, switch to main and use `tools/release 1.0.1`
-for your next patch. The same preview commands work on every release branch.
+When the app is ready, merge it into `main` and
+[publish a release](../CONTRIBUTING.md#publish-a-release) on GitHub.

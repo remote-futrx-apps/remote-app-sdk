@@ -33,7 +33,7 @@ else
 fi
 src=applications/${id:0:1}/$id
 if [[ $action != reset ]]; then
-    [[ -f $src/application.json ]] || fail "Expected $src/application.json on your release branch."
+    [[ -f $src/application.json ]] || fail "Expected $src/application.json."
     GITHUB_REPOSITORY="$repo" tools/check --layout-only
     tools/marketplace architecture "$id"
 fi

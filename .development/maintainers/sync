@@ -7,6 +7,10 @@ import subprocess
 root = Path(__file__).resolve().parents[2]
 # Files FutrX manages in every app repository. The rest belongs to each app.
 managed = ('.development/', '.github/', 'tools/')
+guides = ('AGENTS.md', 'CONTRIBUTING.md')
+# Files earlier SDK versions installed. An app would keep running them.
+retired = ('.development/maintainers/tests/review.test.cjs', '.github/scripts/review.cjs',
+           '.github/workflows/review.yml', 'tools/release', 'tools/test-release')
 validator = ('.development/', 'tools/check', 'tools/marketplace')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--verify', action='store_true', help='fail on drift without writing')
@@ -30,7 +34,7 @@ def mirror(target):
         if not entry:
             continue
         meta, name = entry.decode().split('\t', 1)
-        if not (name == 'AGENTS.md' or name.startswith(managed)):
+        if not (name in guides or name.startswith(managed)):
             continue
         # The marketplace keeps its own copy of the checks, without author tools.
         if market and (not name.startswith(validator) or name.startswith('.development/maintainers/')):
@@ -47,6 +51,12 @@ def mirror(target):
                 raise SystemExit(f'Refusing symbolic link {p}')
             p = p.parent
     errors = []
+    for name in retired if not market else ():
+        dest = base / name
+        if dest.is_file() and not any(p.is_symlink() for p in dest.parents if p.is_relative_to(target)):
+            errors.append(name)
+            if not args.verify:
+                dest.unlink()
     for name, (content, mode) in files.items():
         dest = base / name
         if dest.is_file() and dest.read_bytes() == content and (dest.stat().st_mode & 0o111) == (mode & 0o111):

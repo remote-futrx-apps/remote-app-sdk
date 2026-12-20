@@ -13,19 +13,19 @@ app from `main`.
    architecture baseline empty. Run the steps in
    [the SDK workflow](../../.github/workflows/sdk.yml) and check a real app.
 2. After review, tag the exact `main` commit with its version, for example
-   `v1.2.0`. Keep tags immutable. A version change never updates an app manifest.
+   `v1.3.0`. Keep tags immutable. A version change never updates an app manifest.
 3. From a clean checkout at that tag, an organization owner with GitHub CLI and
-   SSH access runs `.development/maintainers/rollout v1.2.0`. This fast-forwards
+   SSH access runs `.development/maintainers/rollout v1.3.0`. This fast-forwards
    `main` in every active private app and the marketplace's copy of the checks.
-   It never force-pushes. Re-run it after resolving a conflict. Bring `main`
-   into open release branches before resubmitting them.
+   It never force-pushes. Re-run it after resolving a conflict. Merge `main`
+   into open feature branches before checking them again.
 4. To stage a change without pushing, run
    `.development/maintainers/sync ../remote-app-example`. Append more checkouts
-   to update them together. Add `--verify` to report differences only. Remove
-   files that were dropped from the SDK by hand.
+   to update them together. Add `--verify` to report differences only. When you
+   drop a file from the SDK, add it to `retired` in that script so apps lose it too.
 
-A rollout replaces `.development/`, `.github/`, `tools/` and `AGENTS.md`. The
-README, changelog and licenses belong to each app after it is created.
+A rollout replaces `.development/`, `.github/`, `tools/`, `AGENTS.md` and
+`CONTRIBUTING.md`. The README and licenses belong to each app after it is created.
 
 ## Trust
 
@@ -33,7 +33,6 @@ The application checker is adapted from revision d4f32c34 of
 `futrx-com/remote-applications` and keeps its AGPL notice. The Go SDK and loader
 come from the pinned public Remote Core.
 
-Pull request validation has read access. The feedback workflow runs only the
-target branch's script with GitHub metadata and job results. It never grants
-merge or publication approval. Before signing, the marketplace runs its own copy
-of these checks and ignores the tooling in the submitted repository.
+Validation in an app repository has read access and only helps its developer.
+It never grants approval. When someone publishes a release, the marketplace checks
+that commit with its own copy of these checks and ignores the tooling in the app's repository.

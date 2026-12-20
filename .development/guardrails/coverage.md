@@ -1,6 +1,6 @@
 # Test coverage
 
-Run `tools/check` at the repository root. To check a committed PR against the latest main, run `git fetch origin main --tags` followed by `tools/check origin/main`. For a fast structural check use `tools/marketplace architecture <id>`.
+Run `tools/check` at the repository root. To check a committed PR against the latest main, run `git fetch origin main` followed by `tools/check origin/main`. For a fast structural check use `tools/marketplace architecture <id>`.
 
 ## What blocks a change
 
@@ -38,7 +38,7 @@ have no coverage requirement. To check a branch including earlier commits,
 set the comparison commit explicitly.
 
 ```sh
-git fetch origin main --tags
+git fetch origin main
 tools/check origin/main
 ```
 

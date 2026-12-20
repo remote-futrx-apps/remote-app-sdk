@@ -1,115 +1,105 @@
 # Develop and release your app
 
-Read the [shared SDK rules](.development/README.md) before editing. A failed check rejects the submission. Push fixes to the same PR and request another review.
+1. Work in feature branches and merge them into `main` when you like. Nothing goes live.
+2. When a version is ready, publish a release on GitHub. This only asks FutrX to check it.
+3. If the check finds problems, fix them and publish the same release again with the same number.
+4. When it passes and FutrX approves it, your app goes live in the marketplace.
 
-## First version
+Read the [SDK rules](.development/README.md) before you start.
 
-Accept the repository invitation and use the portal’s clone command.
-If you cloned the default branch, run `git fetch origin` then
-`git switch release/1.0.0`. Keep that version throughout the first review.
-The portal already ran the setup step. Running `tools/start` again fails
-because your application already exists.
+## Build your app
 
-Build at least one [capability](https://docs.remote.futrx.com/dev/installable-applications/).
-A manifest alone cannot load. Add tests in the package’s `tests/` folder
-and explain installation, use, upgrade, data retention and removal in
-its README. Record the rights holder and dependencies. Keep project data,
-credentials and customer information out of source, tests and logs.
+Accept the repository invitation, then clone the repository.
+The portal already created your app in `applications/`, so you don’t need `tools/start`.
 
-## Submit a version
+Add at least one [capability](https://docs.remote.futrx.com/dev/installable-applications/).
+A manifest alone cannot load. Put tests in the app’s `tests/` folder. In the app’s
+README, explain how to install, use, update and remove it, and what happens to its data.
+Also name the rights holder and any third-party code.
 
-Replace the placeholder below the matching heading in `CHANGELOG.md` with
-user-visible changes, migration requirements and breaking changes. Run
-these commands from the repository root on your release branch.
+Never commit passwords, keys, customer data or project data, including in tests and logs.
+
+## Check your work
+
+Use Linux or WSL2 with Bash, Git, jq, tar, Go 1.25.13, Node 22 and npm.
 
 ```sh
+git switch -c my-change
 tools/check
-git add applications CHANGELOG.md
-git diff --cached
-git commit -m "Describe the user-visible change"
-git fetch origin main --tags
+git add applications
+git commit -m "Describe the change"
+git fetch origin main
 tools/check origin/main
 git push -u origin HEAD
 ```
 
-Open **Pull requests → New pull request** in this private repository.
-Select `main` as base and your release branch as compare. Complete the
-checklist, including test results and any access changes. Keep one open
-pull request per version. Successful checks still require FutrX review.
+The first check includes edits you haven’t committed. The second one compares your
+commits with `main`. Both run your app’s code on your computer. Then open a pull
+request into `main`, or merge it yourself. GitHub runs the same check on pull
+requests and on `main`.
 
-## Respond to review
+Each part of your app needs tests that cover at least 50% of its code and 80% of the
+code you changed. The full rules are in the [SDK guide](.development/README.md).
+To try the app on a real server first, use the [preview guide](.development/local-development.md).
 
-If checks fail, open the linked run and review the annotations. For
-**Request changes**, address the comments on the same branch and keep
-the version. Commit your fixes, run `git fetch origin main --tags` and
-`tools/check origin/main`, then `git push`. Reply with how you verified
-each fix and request another review. The same PR receives updated results.
-If the PR was closed, ask the reviewer whether to reopen it before restarting.
-If a push failed because the branch exists, fetch and inspect that branch.
-Never force-push over a teammate’s changes.
+## Publish a release
 
-## Start the next version
+1. Set `version` in your app’s `application.json` and merge it into `main`.
+2. In your app’s repository on GitHub, open **Releases** and select **Draft a new release**.
+3. Create a tag named `v` plus the same number. For version `1.0.0`, use `v1.0.0`.
+   Keep **Target** on `main`.
+4. Write what changed. Include new access, new network addresses and anything users
+   must do when they update.
+5. Select **Publish release**.
 
-Wait for the previous release to merge and confirm its publication status
-with FutrX. Choose a new number that describes the change.
+**Publishing asks for a check. It does not put your app live.**
 
-| Starting at 1.0.0 | Example | Command |
+| What you see on GitHub | What it means |
+| --- | --- |
+| **Pre-release** | The check is running, or the release is waiting for FutrX |
+| **Draft** | The check found something to fix. See the issue in your repository |
+| **Latest** | This version is live |
+
+The check builds your app from the tagged code, tests it on a temporary server and
+looks for security problems. **As part of this, your app’s code is sent to Anthropic’s
+Claude for an automated security review.** Don’t put anything in the repository that
+you can’t share this way.
+
+When a version is live, administrators can install or update it under
+**Settings → Applications → Marketplace**.
+
+## If something needs fixing
+
+The bot turns your release back into a draft and lists the problems in one issue in
+your repository. It updates that same issue on every try.
+
+1. Fix the problems and merge them into `main`. **Keep the same version number.**
+2. Open the draft under **Releases** and select **Publish release** again. It uses
+   the latest code from `main`.
+
+You can do this as many times as you need. If you think a finding is wrong, say why in the issue.
+
+## Choose a version
+
+The number must be higher than the version that is **live**. Tries that didn’t go live
+don’t count. Before your first version is live, keep `1.0.0`.
+
+| Change | Live now | Next |
 | --- | --- | --- |
-| Compatible fix | 1.0.1 | `tools/release 1.0.1` |
-| Compatible feature | 1.1.0 | `tools/release 1.1.0` |
-| Breaking change | 2.0.0 | `tools/release 2.0.0` |
+| Fix | 1.0.0 | 1.0.1 |
+| New feature | 1.0.0 | 1.1.0 |
+| Change that breaks something | 1.0.0 | 2.0.0 |
+
+A live version can’t change, so never move or delete its tag. To fix it, publish a higher version.
+
+## Fix the live version while `main` is not ready
+
+If `main` has unfinished work, start from the tag of the live version instead.
 
 ```sh
-git switch main
-git pull --ff-only origin main
-tools/release 1.0.1
+git fetch origin --tags
+git switch -c fix-1.0.1 v1.0.0
 ```
 
-Run the helper before editing. It fetches origin, checks for conflicts,
-creates a local branch from the latest remote main, updates `application.json`
-and adds a changelog heading. Review `git diff`, edit the notes and implement
-the change. Repeat [Submit a version](#submit-a-version). The helper leaves
-committing and pushing to you.
-
-If you already started this version, switch back with `git switch release/1.0.1`.
-To fix a published version, ship a newer patch and explain the recovery
-steps. Preserve the app ID, old notes, branches under review and release tags.
-
-## Publication
-
-FutrX reviews the exact commit, builds and tests the packages, then signs
-and publishes approved releases. A merge alone does not put an app on servers.
-Do not upload archives, create a GitHub Release or store signing keys here.
-After publication, administrators can add or update the app under
-**Settings → Applications → Marketplace**. Verify the installed version.
-
-## Check the package
-
-Use Linux with Bash, Git, jq, tar, Go 1.25.13, Node 22 and npm. The check
-downloads pinned public tooling and Remote core, runs in a temporary directory
-and executes application tests. Only run code you trust locally.
-
-```sh
-tools/check
-git fetch origin main --tags
-tools/check origin/main
-```
-
-The first command includes local edits. Commit before the second check to
-compare the proposed version with main. The checks run the catalog loader,
-architecture rules, Go vet and tests, Node tests and coverage. Each applicable
-layer needs 50% overall and 80% changed coverage. CI also runs Chromium tests
-for packages with a browser test suite.
-
-## Review a submission
-
-Look at the current commit and check the package against the PR checklist.
-Use GitHub's **Request changes** for blockers. Cite the file and line,
-describe the impact, and state how the author can verify a fix. For example,
-ask for a checksum on a new download and a test that rejects a mismatch.
-Authors can reply in that thread and push fixes to the same branch.
-
-Validation runs with read access. A separate workflow updates a single PR
-comment with the result. A passing check still requires human review under
-this process. Code owners and review comments are advisory unless the repository
-has an enforced review rule. No workflow in this repository publishes releases.
+Make the fix, set `version` to `1.0.1`, commit and push the branch. Draft release
+`v1.0.1` and set **Target** to `fix-1.0.1`. After it goes live, merge the fix into `main`.

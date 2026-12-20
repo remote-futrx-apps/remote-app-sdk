@@ -22,4 +22,4 @@ Proprietary. The application rights holder reserves all rights except those
 granted under the repository's APPLICATION-LICENSE.md or a separate agreement.
 Third-party components retain their own licenses.
 NOTICE
-echo "Created $app. Add the implementation, tests, and operating instructions before review."
+echo "Created $app. Add the implementation, tests, and operating instructions before your first release."

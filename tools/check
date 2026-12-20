@@ -13,7 +13,9 @@ dir="applications/${id:0:1}/$id"
 [[ -z $(find applications -mindepth 1 ! -path "applications/${id:0:1}" ! -path "$dir" ! -path "$dir/*" -print -quit) ]] ||
     fail "Only $dir belongs in this repository."
 [[ -z $(find applications ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."
-version=$(jq -er '.version | strings | select(test("^[a-zA-Z0-9._-]+$"))' "$dir/application.json")
+version=$(jq -er '.version | strings' "$dir/application.json") || fail 'Set a version in application.json.'
+[[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && ${#version} -le 64 ]] ||
+    fail 'Use a numeric MAJOR.MINOR.PATCH version.'
 # Core removes generated binaries and build markers. Authors own custom provisioning.
 if [[ -f $dir/infra/install.sh || -f $dir/infra/preinstall.sh || -f $dir/infra/payload.tar.gz ]] ||
     jq -e '(.install // "") != "" or (.preinstall // "") != ""' "$dir/application.json" >/dev/null; then
@@ -25,28 +27,12 @@ fi
 if [[ $# == 1 && $1 == --layout-only ]]; then exit 0; fi
 base=${1:-HEAD}
 base=$(git rev-parse --verify "$base^{commit}")
-if [[ $# -gt 0 ]] && ! git diff --quiet "$base" HEAD -- applications; then
-    branch=${GITHUB_HEAD_REF:-$(git branch --show-current)}
-    if [[ $branch == release/* ]]; then
-        [[ $branch == "release/$version" ]] ||
-            fail "Branch $branch must match the application.json version $version."
-        [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && ${#version} -le 64 ]] ||
-            fail 'Use a numeric MAJOR.MINOR.PATCH version.'
-        git cat-file -e HEAD:CHANGELOG.md 2>/dev/null || fail "Commit CHANGELOG.md before review."
-        notes=$(git show HEAD:CHANGELOG.md | awk -v heading="## $version" '
-            /^## / {show = ($0 == heading); next}
-            show && /[^[:space:]]/ {print}
-        ')
-        [[ -n $notes && $notes != *'Describe this release.'* ]] ||
-            fail "Write release notes under ## $version in CHANGELOG.md and commit them."
-    fi
-    if git cat-file -e "$base:$dir/application.json" 2>/dev/null; then
-        old=$(git show "$base:$dir/application.json" | jq -r .version)
-        [[ $old != "$version" ]] || fail "Change application.json version before review."
-    fi
-    if git show-ref --verify --quiet "refs/tags/$id@$version"; then
-        fail "$id@$version has already been released."
-    fi
+# Tell the author early when this version cannot go live. Never fail, and say nothing offline.
+live=$(curl -fsSL --proto '=https' --max-time 10 --max-filesize 8388608 \
+    https://remote.futrx.com/api/marketplace/v1/catalog.json 2>/dev/null |
+    jq -r --arg id "$id" '.payload | @base64d | fromjson | .apps[] | select(.id == $id) | .version' 2>/dev/null) || live=
+if [[ -n $live && $(printf '%s\n' "$version" "$live" | sort -V | tail -n 1) == "$live" ]]; then
+    echo "Note: $id $live is live. Set a higher version in application.json before you publish the next release."
 fi
 
 work=$(mktemp -d)
