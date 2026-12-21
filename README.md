@@ -53,8 +53,8 @@ It sets up a private repository for you with this SDK and your new app on `main`
 3. If something needs fixing, the release becomes a draft again. Fix it and publish
    the same version again.
 
-Your app goes live after it passes and FutrX approves it. The check includes an
-automated security review, which sends the app's code to Anthropic's Claude.
+Your app goes live after it passes and FutrX approves it. FutrX sends your app's
+source code and scan results to DeepSeek for an automated security review.
 Follow [Develop and release your app](CONTRIBUTING.md) for the details.
 
 FutrX signs approved releases. The signing key is never part of this SDK.

@@ -61,9 +61,9 @@ To try the app on a real server first, use the [preview guide](.development/loca
 | **Latest** | This version is live |
 
 The check builds your app from the tagged code, tests it on a temporary server and
-looks for security problems. **As part of this, your app’s code is sent to Anthropic’s
-Claude for an automated security review.** Don’t put anything in the repository that
-you can’t share this way.
+looks for security problems. **FutrX sends your app’s source code and scan results
+to DeepSeek for an automated security review.** Only submit code you can share
+with DeepSeek.
 
 When a version is live, administrators can install or update it under
 **Settings → Applications → Marketplace**.
