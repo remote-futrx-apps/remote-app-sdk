@@ -15,17 +15,12 @@ sync_repo() {
     git clone --quiet --single-branch -b main "git@github.com:$org/$repo.git" "$dir"
     .development/maintainers/sync "$dir"
     .development/maintainers/sync --verify "$dir"
-    if [[ $org == futrx-com ]]; then
-        git -C "$dir" add -f -- sdk
-    else
-        git -C "$dir" add -f -- .development .github tools AGENTS.md CONTRIBUTING.md
-    fi
+    git -C "$dir" add -f -- .development .github tools AGENTS.md CONTRIBUTING.md
     git -C "$dir" diff --cached --quiet && return 0
     git -C "$dir" commit -qm "Apply Remote app SDK $version"
     git -C "$dir" push origin HEAD:main
 }
 version=$1
-sync_repo futrx-com remote-marketplace
 while read -r repo; do
     [[ $repo =~ ^remote-app-[a-z0-9][a-z0-9-]*$ && $repo != remote-app-sdk ]] || continue
     sync_repo remote-futrx-apps "$repo"

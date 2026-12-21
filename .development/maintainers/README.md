@@ -16,7 +16,7 @@ app from `main`.
    `v1.3.0`. Keep tags immutable. A version change never updates an app manifest.
 3. From a clean checkout at that tag, an organization owner with GitHub CLI and
    SSH access runs `.development/maintainers/rollout v1.3.0`. This fast-forwards
-   `main` in every active private app and the marketplace's copy of the checks.
+   `main` in each active private app. The marketplace maintains its own release checks.
    It never force-pushes. Re-run it after resolving a conflict. Merge `main`
    into open feature branches before checking them again.
 4. To stage a change without pushing, run
@@ -25,7 +25,7 @@ app from `main`.
    drop a file from the SDK, add it to `retired` in that script so apps lose it too.
 
 A rollout replaces `.development/`, `.github/`, `tools/`, `AGENTS.md` and
-`CONTRIBUTING.md`. The README and licenses belong to each app after it is created.
+`CONTRIBUTING.md`. The README, licenses and contribution rights notice belong to each app.
 
 ## Trust
 
@@ -35,4 +35,4 @@ come from the pinned public Remote Core.
 
 Validation in an app repository has read access and only helps its developer.
 It never grants approval. When someone publishes a release, the marketplace checks
-that commit with its own copy of these checks and ignores the tooling in the app's repository.
+that commit independently and ignores the tooling in the app's repository.
