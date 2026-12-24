@@ -1,8 +1,8 @@
 # Develop and release your app
 
 1. Work in feature branches and merge them into `main` when you like. Nothing goes live.
-2. When a version is ready, publish a release on GitHub. This only asks FutrX to check it.
-3. If the check finds problems, fix them and publish the same release again with the same number.
+2. Publish releases manually or [enable automatic submission](#automatic-submission).
+3. If the check finds problems, fix them and keep the same version for the next try.
 4. When it passes and FutrX approves it, your app goes live in the marketplace.
 
 Read the [SDK rules](.development/README.md) before you start.
@@ -42,6 +42,34 @@ Each part of your app needs tests that cover at least 50% of its code and 80% of
 code you changed. The full rules are in the [SDK guide](.development/README.md).
 To try the app on a real server first, use the [preview guide](.development/local-development.md).
 
+## Automatic submission
+
+Manual publishing is the default. For a registered marketplace app, commit
+a file named `auto-submit.json` in the repository root to opt in.
+
+```json
+{"enabled": true}
+```
+
+This authorizes the bot to commit version bumps to `main`, generate release
+notes and submit your code and scan results to the external Security Reviewer.
+Only enable it if you have permission to share the app. To stop future
+submissions, remove the file or set `enabled` to `false`.
+
+After **Application validation** passes on a package change merged into
+`main`, the bot keeps a new version you selected. If the manifest still has
+the approved version or an older one, the bot increments the approved patch,
+commits it and waits for validation again. The first submission uses the
+manifest version. Choose minor and major versions yourself for features
+and breaking changes. The bot tags the validated commit and publishes a
+pre-release for review. FutrX still needs to approve it.
+
+Changing only the opt-in file, docs or tests does not trigger a release.
+The bot skips existing tags, manual drafts and pending pre-releases. If
+review is pending, finish it before submitting more changes. When needed,
+rerun the latest successful `main` push validation after review. Use manual
+publishing if your branch rules block the bot's version commit.
+
 ## Publish a release
 
 1. Set `version` in your app’s `application.json` and merge it into `main`.
@@ -74,7 +102,9 @@ The bot turns your release back into a draft and lists the problems in one issue
 your repository. It updates that same issue on every try.
 
 1. Fix the problems and merge them into `main`. **Keep the same version number.**
-2. Open the draft under **Releases** and select **Publish release** again. It uses
+2. With automatic submission, wait for the fix to pass validation. The bot reuses
+   the returned draft and regenerates its notes. For manual publishing, open
+   the draft under **Releases** and select **Publish release** again. It uses
    the latest code from `main`.
 
 You can do this as many times as you need. If you think a finding is wrong, say why in the issue.

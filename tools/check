@@ -9,6 +9,12 @@ repo=${repo%.git}
 id=${repo#remote-app-}
 [[ $repo == remote-app-* && $id =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "Expected remote-app-<id>."
 dir="applications/${id:0:1}/$id"
+automatic=false
+if [[ -e auto-submit.json || -L auto-submit.json ]]; then
+    [[ -f auto-submit.json && ! -L auto-submit.json ]] || fail 'Use a regular auto-submit.json file.'
+    automatic=$(jq -sr 'if length == 1 and (.[0].enabled | type) == "boolean" then .[0].enabled else error("enabled") end' auto-submit.json) ||
+        fail 'Use {"enabled":true} or {"enabled":false} in auto-submit.json.'
+fi
 [[ -f $dir/application.json && ! -L applications ]] || fail "Expected $dir/application.json."
 [[ -z $(find applications -mindepth 1 ! -path "applications/${id:0:1}" ! -path "$dir" ! -path "$dir/*" -print -quit) ]] ||
     fail "Only $dir belongs in this repository."
@@ -32,7 +38,11 @@ live=$(curl -fsSL --proto '=https' --max-time 10 --max-filesize 8388608 \
     https://remote.futrx.com/api/marketplace/v1/catalog.json 2>/dev/null |
     jq -r --arg id "$id" '.payload | @base64d | fromjson | .apps[] | select(.id == $id) | .version' 2>/dev/null) || live=
 if [[ -n $live && $(printf '%s\n' "$version" "$live" | sort -V | tail -n 1) == "$live" ]]; then
-    echo "Note: $id $live is live. Set a higher version in application.json before you publish the next release."
+    if [[ $automatic == true ]]; then
+        echo "Note: $id $live is live. Automatic submission will choose the next patch unless you set a higher version."
+    else
+        echo "Note: $id $live is live. Set a higher version in application.json before you publish the next release."
+    fi
 fi
 
 work=$(mktemp -d)

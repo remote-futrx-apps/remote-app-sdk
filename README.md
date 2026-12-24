@@ -58,6 +58,10 @@ source code and scan results to Security Reviewer, an external AI service
 that checks apps for security issues.
 Follow [Develop and release your app](CONTRIBUTING.md) for the details.
 
+To submit validated package changes automatically, [enable automatic
+submission](CONTRIBUTING.md#automatic-submission) in your app repository.
+This is optional and keeps the same marketplace approval process.
+
 FutrX signs approved releases. The signing key is never part of this SDK.
 
 ## Reference
