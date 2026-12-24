@@ -64,7 +64,10 @@ manifest version. Choose minor and major versions yourself for features
 and breaking changes. The bot tags the validated commit and publishes a
 pre-release for review. FutrX still needs to approve it.
 
-Changing only the opt-in file, docs or tests does not trigger a release.
+By default, changing only the opt-in file, docs or tests does not trigger a
+release. To submit an already merged first version when you opt in, use
+`{"enabled":true,"initialVersion":"1.0.0"}`. The version must match your
+manifest. After the first approval the bot ignores this option.
 The bot skips existing tags, manual drafts and pending pre-releases. If
 review is pending, finish it before submitting more changes. When needed,
 rerun the latest successful `main` push validation after review. Use manual
