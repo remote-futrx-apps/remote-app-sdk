@@ -62,8 +62,8 @@ To try the app on a real server first, use the [preview guide](.development/loca
 
 The check builds your app from the tagged code, tests it on a temporary server and
 looks for security problems. **FutrX sends your app’s source code and scan results
-to DeepSeek for an automated security review.** Only submit code you can share
-with DeepSeek.
+to Security Reviewer, an external AI service that checks apps
+for security issues.** Only submit code you have permission to share with that service.
 
 When a version is live, administrators can install or update it under
 **Settings → Applications → Marketplace**.

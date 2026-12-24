@@ -54,7 +54,8 @@ It sets up a private repository for you with this SDK and your new app on `main`
    the same version again.
 
 Your app goes live after it passes and FutrX approves it. FutrX sends your app's
-source code and scan results to DeepSeek for an automated security review.
+source code and scan results to Security Reviewer, an external AI service
+that checks apps for security issues.
 Follow [Develop and release your app](CONTRIBUTING.md) for the details.
 
 FutrX signs approved releases. The signing key is never part of this SDK.
