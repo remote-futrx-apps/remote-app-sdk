@@ -51,12 +51,13 @@ echo '{}' > "$LIVE"
 quiet
 live=1.0.0; live "$live"
 noted
+grep -q 'Automatic submission' "$tmp/output" || show 'Expected automatic patch notice by default'
 echo '{"enabled":true}' > auto-submit.json
 noted
 grep -q 'Automatic submission' "$tmp/output" || show 'Expected automatic patch notice'
 echo '{"enabled":"true"}' > auto-submit.json
 run
-grep -q 'Validation failed: .*auto-submit.json' "$tmp/output" || show 'Expected invalid opt-in warning'
+grep -q 'Validation failed: .*auto-submit.json' "$tmp/output" || show 'Expected invalid submission setting warning'
 echo '{"enabled":false}' > auto-submit.json
 noted
 grep -q 'Set a higher version' "$tmp/output" || show 'Expected manual version notice'

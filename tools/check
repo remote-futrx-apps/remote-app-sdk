@@ -9,7 +9,7 @@ repo=${repo%.git}
 id=${repo#remote-app-}
 [[ $repo == remote-app-* && $id =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "Expected remote-app-<id>."
 dir="applications/${id:0:1}/$id"
-automatic=false
+automatic=true
 if [[ -e auto-submit.json || -L auto-submit.json ]]; then
     [[ -f auto-submit.json && ! -L auto-submit.json ]] || fail 'Use a regular auto-submit.json file.'
     automatic=$(jq -sr 'if length == 1 and (.[0].enabled | type) == "boolean" then .[0].enabled else error("enabled") end' auto-submit.json) ||

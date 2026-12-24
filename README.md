@@ -48,19 +48,17 @@ Start from [Create an application](https://remote.futrx.com/apps/create/).
 It sets up a private repository for you with this SDK and your new app on `main`.
 
 1. Build the app in feature branches and merge them into `main`.
-2. On GitHub, open **Releases → Draft a new release**, use a tag like `v1.0.0`
-   and select **Publish release**. This asks FutrX to check that version.
-3. If something needs fixing, the release becomes a draft again. Fix it and publish
-   the same version again.
+2. When package changes pass validation, the bot tags the commit and submits a
+   pre-release for review. It updates the patch version first if needed.
+3. If the check returns a draft, fix the issues on `main` and keep the same version.
 
 Your app goes live after it passes and FutrX approves it. FutrX sends your app's
 source code and scan results to Security Reviewer, an external AI service
 that checks apps for security issues.
 Follow [Develop and release your app](CONTRIBUTING.md) for the details.
 
-To submit validated package changes automatically, [enable automatic
-submission](CONTRIBUTING.md#automatic-submission) in your app repository.
-This is optional and keeps the same marketplace approval process.
+To publish manually, [disable automatic submission](CONTRIBUTING.md#automatic-submission)
+before merging package changes.
 
 FutrX signs approved releases. The signing key is never part of this SDK.
 

@@ -22,7 +22,7 @@ Review code before executing a contribution. Run developer code only in a dispos
 3. For a browser suite, install Playwright 1.62.1 and Chromium and run `FUTRX_BROWSER_TEST=1 tools/check`.
 4. Commit the app, tests and package documentation. Fetch main, then run `tools/check origin/main` to check the full change. Host, container and UI each require 50% overall and 80% changed coverage when applicable.
 5. GitHub runs the same check on pull requests and on `main`. If it fails, open the run and fix the annotated lines.
-6. [Publish a release](../CONTRIBUTING.md#publish-a-release) or [enable automatic submission](../CONTRIBUTING.md#automatic-submission). FutrX independently builds, scans and tests the released commit and reviews its security. Every version needs approval before going live.
+6. Validated package changes on `main` [submit automatically unless you opt out](../CONTRIBUTING.md#automatic-submission). FutrX independently builds, scans and tests the released commit and reviews its security. Every version needs approval before going live.
 
 `version` in `application.json` needs a numeric MAJOR.MINOR.PATCH. `tools/check` prints a note when it is not higher than the live version. You can still merge, but that version cannot go live.
 

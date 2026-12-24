@@ -1,7 +1,7 @@
 # Develop and release your app
 
 1. Work in feature branches and merge them into `main` when you like. Nothing goes live.
-2. Publish releases manually or [enable automatic submission](#automatic-submission).
+2. Package changes that pass validation on `main` [submit automatically](#automatic-submission).
 3. If the check finds problems, fix them and keep the same version for the next try.
 4. When it passes and FutrX approves it, your app goes live in the marketplace.
 
@@ -44,17 +44,19 @@ To try the app on a real server first, use the [preview guide](.development/loca
 
 ## Automatic submission
 
-Manual publishing is the default. For a registered marketplace app, commit
-a file named `auto-submit.json` in the repository root to opt in.
+Registered marketplace apps submit automatically by default. The bot can
+commit version bumps to `main` and generate release notes. **FutrX sends
+your app’s source code and scan results to Security Reviewer, an external
+AI service.** Only merge code you have permission to share.
+
+To [publish manually](#publish-a-release), commit the following in
+`auto-submit.json` at the repository root before or with your package change.
 
 ```json
-{"enabled": true}
+{"enabled": false}
 ```
 
-This authorizes the bot to commit version bumps to `main`, generate release
-notes and submit your code and scan results to the external Security Reviewer.
-Only enable it if you have permission to share the app. To stop future
-submissions, remove the file or set `enabled` to `false`.
+Remove the file or set `enabled` to `true` to resume automatic submission.
 
 After **Application validation** passes on a package change merged into
 `main`, the bot keeps a new version you selected. If the manifest still has
@@ -64,8 +66,8 @@ manifest version. Choose minor and major versions yourself for features
 and breaking changes. The bot tags the validated commit and publishes a
 pre-release for review. FutrX still needs to approve it.
 
-By default, changing only the opt-in file, docs or tests does not trigger a
-release. To submit an already merged first version when you opt in, use
+By default, changing only `auto-submit.json`, docs or tests does not trigger a
+release. To submit an already merged first version now, commit
 `{"enabled":true,"initialVersion":"1.0.0"}`. The version must match your
 manifest. After the first approval the bot ignores this option.
 The bot skips existing tags, manual drafts and pending pre-releases. If
