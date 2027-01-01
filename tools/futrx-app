@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# The FutrX app in applications/<letter>/<id>/futrx-app. Called by the other tools.
+#   tools/futrx-app create <app directory> <Core checkout>   make the starter once
+#   tools/futrx-app check <app directory>                    its own rules, tests and build
+#   tools/futrx-app build <app directory> <output> <arch>... built screens and a server for each arch
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fail() { echo "FutrX app: $*" >&2; exit 1; }
+[[ $# -ge 2 && -f $2/application.json ]] || { sed -n '3,5p' "$0" >&2; exit 2; }
+action=$1
+dir=$(realpath "$2")
+source=$dir/futrx-app
+# Inside a Remote project all apps share one Go installation. Elsewhere, keep it in the home folder.
+if [[ ! -w /workspace ]]; then export FUTRX_TOOLS=${FUTRX_TOOLS:-$HOME/.cache/futrx-tools}; fi
+
+ready() {
+    [[ -f $source/app.json && -f $source/app ]] || fail "$source is missing. Run tools/dev check to create it."
+    # Without this, its commands would install a service on this computer.
+    jq -e '.package == true' "$source/app.json" >/dev/null || fail 'Keep "package": true in futrx-app/app.json.'
+}
+
+case $action in
+create)
+    template=$(realpath "${3:?}")/templates/futrx-app
+    if [[ -e $source ]]; then ready; exit; fi
+    [[ -f $template/new-app.mjs ]] && grep -q -- '--package' "$template/new-app.mjs" ||
+        fail 'The pinned Core does not support futrxApp yet. Update the SDK first.'
+    work=$(mktemp -d)
+    trap 'rm -rf -- "$work"' EXIT
+    # The manifest allows more than the starter does, which also uses these for the home screen.
+    mapfile -d '' -t words < <(node -e '
+        const app = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        const tidy = (text, allowed) => [...String(text ?? "").replace(allowed, " ").replace(/\s+/g, " ").trim()];
+        const name = tidy(app.name, /[^\p{L}\p{N} .\x27-]/gu).join("").replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 30).trim();
+        const about = tidy(app.description, /[<>"\\]/g).slice(0, 300).join("");
+        const icon = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(app.icon ?? "") ? app.icon : "sparkles";
+        const usable = /[a-z0-9]/i.test(name.normalize("NFD"));
+        process.stdout.write([usable ? name : app.id.slice(0, 30), about, icon].join("\0") + "\0");
+    ' "$dir/application.json")
+    echo "Creating the FutrX app in $source"
+    node "$template/new-app.mjs" "${words[0]}" --package --folder "$work/futrx-app" --about "${words[1]}" --icon "${words[2]}"
+    # Only a complete starter appears in the repository.
+    mv -T "$work/futrx-app" "$source"
+    echo "Created $source. Read its AGENTS.md, then make it yours. This tool never overwrites it."
+    ;;
+check)
+    ready
+    "$source/app" ship
+    ;;
+build)
+    ready
+    out=${3:?}
+    shift 3
+    "$source/app" build
+    mkdir -p "$out/futrx-app/frontend"
+    cp "$source/app.json" "$out/futrx-app/"
+    cp -rL "$source/frontend/dist" "$out/futrx-app/frontend/"
+    cd "$source"
+    . tools/toolchain.sh
+    for arch in "$@"; do
+        echo "Compiling futrx-app for $arch"
+        GOOS=linux GOARCH=$arch CGO_ENABLED=0 GOWORK=off go -C backend build -trimpath -buildvcs=false -mod=readonly \
+            -ldflags='-s -w' -o "$out/servers/$arch" ./cmd/app
+    done
+    ;;
+*) sed -n '3,5p' "$0" >&2; exit 2 ;;
+esac

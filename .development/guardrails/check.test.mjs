@@ -100,6 +100,19 @@ test("complete packages pass and static checks never execute UI modules", (t) =>
   assert.deepEqual(run("architecture demo", 0), []);
 });
 
+test("a FutrX app is allowed at the root and keeps its own rules", (t) => {
+  const { app, run } = fixture(t);
+  app("futrx-app/app.json", "{}");
+  app("futrx-app/backend/cmd/app/main.go", "package main\n\nfunc helper() {}\n");
+  app("futrx-app/frontend/src/main.tsx", "import '../../../ui/scripts/main.js'");
+  assert.deepEqual(run("architecture demo", 0), []);
+  app("futrx-apps/app.json", "{}");
+  assert.deepEqual(
+    run("architecture demo", 1).map(({ rule, code }) => [rule, code]),
+    [["layout", "futrx-apps"]],
+  );
+});
+
 test("reports include guide quotes and offending lines", (t) => {
   const { app, run } = fixture(t);
   app("README.md", "");

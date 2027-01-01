@@ -84,9 +84,17 @@ check_one() (
 	cp -r "$dir" "$stage/applications/$id"
 	validate_catalog "$stage" || die "$id: rejected by Remote's application loader"
 
-	if [ -n "$(find "$dir" -name '*.go' -print -quit)" ]; then
+	# A FutrX app is its own Go module, tested by tools/futrx-app.
+	if [ -n "$(find "$dir" -path "$dir/futrx-app" -prune -o -name '*.go' -print -quit)" ]; then
 		rm -rf "$CORE/applications/$id"
 		cp -r "$dir" "$CORE/applications/$id"
+		# Go leaves a nested module out of the embedded catalog. The loader
+		# needs only the FutrX app's settings.
+		if [[ -f $dir/futrx-app/app.json ]]; then
+			rm -rf "$CORE/applications/$id/futrx-app"
+			mkdir "$CORE/applications/$id/futrx-app"
+			cp "$dir/futrx-app/app.json" "$CORE/applications/$id/futrx-app/"
+		fi
 		# Include the backend's own dependency checksums even if the catalog
 		# module hasn't caught up. Keep the workspace outside both modules.
 		(

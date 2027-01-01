@@ -69,9 +69,16 @@ if [[ $action != reset ]]; then
     app=$core/applications/$id
     package=$work/package
     mkdir -p "$app" "$package"
-    cp -a "$src/." "$app/"
-    [[ -f $app/backend/main.go || -f $app/backend/container/main.go || -d $app/backend/container/cmd ]] ||
-        fail 'The starter needs a working Go host backend or container command. See .development/local-development.md.'
+    futrx=$(jq 'has("futrxApp")' "$src/application.json")
+    if [[ $futrx == true ]]; then tools/futrx-app create "$src" "$core"; fi
+    # The FutrX app is built where it is. The loader only reads its settings.
+    tar -C "$src" --exclude=./futrx-app -cf - . | tar -C "$app" -xf -
+    if [[ $futrx == true ]]; then
+        mkdir "$app/futrx-app"
+        cp "$src/futrx-app/app.json" "$app/futrx-app/"
+    fi
+    [[ $futrx == true || -f $app/backend/main.go || -f $app/backend/container/main.go || -d $app/backend/container/cmd ]] ||
+        fail 'The starter needs a working Go host backend, container command or FutrX app. See .development/local-development.md.'
     go -C "$core/backend" run ./cmd/validate-catalog "$core"
     # Copy runtime assets only. Never transfer backend source, tests or repository files.
     (
@@ -96,6 +103,10 @@ if [[ $action != reset ]]; then
         targets=(amd64 arm64)
         mkdir -p dist
     fi
+    if [[ $futrx == true ]]; then
+        tools/futrx-app build "$src" "$work/futrx" "${targets[@]}"
+        cp -r "$work/futrx/futrx-app" "$package/"
+    fi
     for arch in "${targets[@]}"; do
         rm -rf -- "$package/bin"
         compile() {
@@ -111,7 +122,8 @@ if [[ $action != reset ]]; then
             [[ $name =~ ^[a-z0-9][a-z0-9-]{0,63}$ && -f $cmd/main.go && ! -e $package/bin/container/$name ]] || fail "Invalid or duplicate container command $name"
             compile "container/$name" "/container/cmd/$name"
         done
-        [[ -d $package/bin ]] || fail 'Add a working host backend or container command. The binary runtime cannot preview a source-only starter.'
+        if [[ $futrx == true ]]; then install -D -m 755 "$work/futrx/servers/$arch" "$package/bin/futrx-app"; fi
+        [[ -d $package/bin ]] || fail 'Add a working host backend, container command or FutrX app. The binary runtime cannot preview a source-only starter.'
         if [[ $action == package ]]; then
             go -C tools/pack run . "$id" "$arch" "$package" "$PWD/dist"
         fi

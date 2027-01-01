@@ -9,7 +9,8 @@ app from `main`.
 
 ## Release the SDK
 
-1. Edit the SDK here, including its Core commit and `sdk-version`. Keep the
+1. Edit the SDK here, including its Core commit and `sdk-version`. The Core commit
+   also selects the FutrX app template new apps start from. Keep the
    architecture baseline empty. Run the steps in
    [the SDK workflow](../../.github/workflows/sdk.yml) and check a real app.
 2. After review, tag the exact `main` commit with its version, for example
