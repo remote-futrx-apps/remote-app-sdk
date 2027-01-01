@@ -18,7 +18,21 @@ fi
 [[ -f $dir/application.json && ! -L applications ]] || fail "Expected $dir/application.json."
 [[ -z $(find applications -mindepth 1 ! -path "applications/${id:0:1}" ! -path "$dir" ! -path "$dir/*" -print -quit) ]] ||
     fail "Only $dir belongs in this repository."
-[[ -z $(find applications ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."
+# A FutrX app builds and keeps its packages in its own folder. Only its source is checked here.
+made=("$dir/futrx-app/"{.data,.cache,bin,frontend/dist,frontend/node_modules})
+private=("${made[@]}" "$dir/futrx-app/.env")
+mapfile -t tracked < <(git ls-files -- "${private[@]}" 2>/dev/null)
+if [[ ${#tracked[@]} -gt 0 ]]; then
+    printf 'Validation failed: Git tracks %s private or generated files of the FutrX app, such as %s.\n' "${#tracked[@]}" "${tracked[0]}"
+    echo 'Take them out of Git. They stay on your disk:'
+    printf '  git rm -r -q --cached -f --ignore-unmatch'
+    printf ' %q' "${private[@]}"
+    printf '\nEarlier commits still hold them. If .data or .env was pushed, treat what it contains as public.\n'
+    exit 1
+fi >&2
+skip=()
+for path in "${made[@]}"; do skip+=(-path "$path" -prune -o); done
+[[ -z $(find applications "${skip[@]}" ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."
 version=$(jq -er '.version | strings' "$dir/application.json") || fail 'Set a version in application.json.'
 [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && ${#version} -le 64 ]] ||
     fail 'Use a numeric MAJOR.MINOR.PATCH version.'
@@ -31,6 +45,7 @@ if [[ -f $dir/infra/install.sh || -f $dir/infra/preinstall.sh || -f $dir/infra/p
 fi
 # Preview builds share the same package and cleanup requirements.
 if [[ $# == 1 && $1 == --layout-only ]]; then exit 0; fi
+if jq -e '.futrxApp != null' "$dir/application.json" >/dev/null; then tools/futrx-app check "$dir"; fi
 base=${1:-HEAD}
 base=$(git rev-parse --verify "$base^{commit}")
 # Tell the author early when this version cannot go live. Never fail, and say nothing offline.
@@ -50,7 +65,7 @@ trap 'rm -rf -- "$work"' EXIT
 # Preserve the Git comparison base and include local edits in coverage.
 git clone -q --shared --no-checkout . "$work/app"
 git -C "$work/app" reset -q --mixed HEAD
-cp -a applications "$work/app/"
+tar "${made[@]/#/--exclude=}" -cf - applications | tar -xf - -C "$work/app"
 # Node tests can start in either the catalog or the Go test copy in core.
 if [[ -d node_modules ]]; then ln -s "$PWD/node_modules" "$work/node_modules"; fi
 # Copy just the versioned SDK files, excluding any local dependencies.

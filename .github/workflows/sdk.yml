@@ -7,7 +7,7 @@ jobs:
     # New apps start as a copy of this repository. Only test the SDK here.
     if: github.repository == 'remote-futrx-apps/remote-app-sdk'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -24,6 +24,7 @@ jobs:
           go -C tools/pack test ./...
           go -C tools/pack vet ./...
           .development/maintainers/tests/dev.sh
+          .development/maintainers/tests/futrx-app.sh
           go -C .development/guardrails/backend/architecture test ./...
           go -C .development/guardrails/backend/architecture vet ./...
           npm ci --prefix .development/guardrails --ignore-scripts --no-audit --no-fund

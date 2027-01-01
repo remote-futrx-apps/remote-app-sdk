@@ -26,11 +26,13 @@ function checkApplication(dir, name, go, add) {
         folder === dir &&
         !(
           entry.isDirectory()
-            ? ["backend", "ui", "infra", "skills", "tests", "docs"]
+            ? ["backend", "futrx-app", "ui", "infra", "skills", "tests", "docs"]
             : ["README.md", "application.json"]
         ).includes(entry.name)
       )
         add(file, "layout", entry.name);
+      // A FutrX app is a project of its own, with its own rules and tests.
+      if (folder === dir && entry.name === "futrx-app") continue;
       if (entry.isDirectory()) walk(file);
       else files.add(file);
     }

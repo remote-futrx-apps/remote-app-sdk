@@ -25,12 +25,16 @@ Keep catalog and installer tests at the root of this tree. Use the
 [UI testing guide](../frontend/testing.md) for Node and Chromium tests.
 Run `tools/check` to execute all suites with coverage.
 
+## FutrX apps
+
+`futrx-app/` follows the rules in its own `AGENTS.md` and `guardrails/`. `tools/check` runs them with its tests whenever `application.json` has `futrxApp`. The coverage thresholds here do not count its code.
+
 ## Package
 
 - `location` Put each application in `applications/<first letter>/<id>/` using lowercase letters, digits and dashes. Match the directory to the manifest id.
 - `manifest` Provide a valid application.json object with a nonempty string version so Remote can identify the release.
 - `readme` Add a nonempty README.md describing installation, use, verification, upgrades and removal.
-- `layout` Keep only application.json, README.md and the capability directories backend, ui, infra, skills, tests and docs at the application root.
+- `layout` Keep only application.json, README.md and the capability directories backend, futrx-app, ui, infra, skills, tests and docs at the application root.
 - `regular-files` Use regular files and directories only. Remove symlinks and special files from the package.
 
 Remote's loader owns the full manifest schema. Review each declared capability

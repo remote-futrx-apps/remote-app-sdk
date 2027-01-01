@@ -70,6 +70,9 @@ func run() error {
 		if name == "bin/host" {
 			release.Host = true
 		}
+		if name == applications.FutrxAppBinary {
+			release.FutrxApp = true
+		}
 		if cmd, ok := strings.CutPrefix(name, "bin/container/"); ok {
 			release.Commands = append(release.Commands, cmd)
 		}
@@ -82,8 +85,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if !release.Host && len(release.Commands) == 0 {
-		return fmt.Errorf("Remote requires a compiled host backend or container command for a server preview")
+	if !release.Host && !release.FutrxApp && len(release.Commands) == 0 {
+		return fmt.Errorf("Remote requires a compiled host backend, container command or FutrX app for a server preview")
 	}
 	raw, err := fs.ReadFile(tree, "application.json")
 	if err != nil {

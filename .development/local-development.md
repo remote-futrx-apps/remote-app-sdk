@@ -8,7 +8,7 @@ credentials. It fetches pinned Core and tool dependencies. The source stays
 on your machine.
 
 Choose the matching `dist/<id>@<version>-linux-amd64.zip` or
-`dist/<id>@<version>-linux-arm64.zip`. Each includes static executables,
+`dist/<id>@<version>-linux-arm64.zip`. Each includes static executables, a built FutrX app if you have one,
 the manifest, README, skills, supported infrastructure files and UI assets.
 The builder minifies first-party JavaScript and CSS. Inspect scripts, skills
 and browser assets for sensitive data before sharing a ZIP.
@@ -46,8 +46,8 @@ downloads enabled, Node 22 and npm. The SDK fetches the pinned public Core
 and dependencies. No access to other apps or marketplace credentials is needed.
 
 The portal has already created your manifest and README. A server preview needs
-a working Go host backend or container command. If you have one, skip the
-example. For a first exercise in a fresh `sample` app, create these two files.
+a working Go host backend, container command or [FutrX app](#add-a-futrx-app).
+If you have one, skip the example. For a first exercise in a fresh `sample` app, create these two files.
 Replace the example with your own functionality before your first release.
 
 `applications/s/sample/backend/container/cmd/sample/main.go`
@@ -77,6 +77,32 @@ Run `tools/check`, then `tools/dev check`. Look for
 `Verified preview sample 1.0.0-dev.…`. Both commands remove their temporary
 builds. Fix any reported errors before continuing. For the full set of rules
 and optional browser tests, see the [SDK guide](README.md).
+
+### Add a FutrX app
+
+A FutrX app is a web app with its own address, a Go server, Preact screens and
+SQLite. People open it from Remote or install it on their phone or desktop.
+Add this to `application.json`, in a new app or an existing one. It replaces a
+`web` block and needs `project` in `scopes`.
+
+```json
+"futrxApp": {}
+```
+
+Run `tools/dev check`. The first run creates `applications/<first letter>/<id>/futrx-app/`
+from the pinned Core. Commit that folder and make it yours, starting with its
+`AGENTS.md`. Later runs build your files and never overwrite them.
+
+- Try it in a browser with `futrx-app/app browser`, or push a preview to your server.
+- The first build downloads Go 1.27 for this app, next to the Go version above.
+- `tools/check` runs its rules and tests as well. Node must be 22.18 or newer.
+- The Marketplace builds the screens with the starter's own Vite setup. Changes to
+  `vite.config.ts` or `build/pwa.ts` don't reach a published app. Changes to
+  `build/service-worker.js` do.
+- To turn it off, remove the field. The source stays and is left out of the next
+  build. Add the field back to restore the app, its address and its data.
+
+Read [how Remote runs it](https://docs.remote.futrx.com/dev/installable-applications/backends/#futrx-apps).
 
 ## 2. Prepare one development server per app
 

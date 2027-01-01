@@ -22,8 +22,8 @@ Use Linux or WSL2 with Git, Bash, jq, tar, Go 1.25.13, Node 22 and npm.
    tools/start my-tool "My tool" "What it does for the user"
    ```
 
-2. Write the app in `applications/m/my-tool/`. It needs a Go host backend
-   or container command, and tests. The [walkthrough](.development/local-development.md)
+2. Write the app in `applications/m/my-tool/`. It needs a Go host backend,
+   a container command or a [FutrX app](.development/local-development.md#add-a-futrx-app), and tests. The [walkthrough](.development/local-development.md)
    has a small working example to copy.
 3. Build it. This runs the architecture checks and writes one ZIP for each
    CPU architecture to `dist/`.

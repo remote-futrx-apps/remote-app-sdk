@@ -9,6 +9,7 @@ Developers can read and run these rules here without access to the central SDK r
 | --- | --- |
 | Package | [Manifest, layout and tests](guardrails/application/README.md) |
 | Host and container | [Go boundaries, entry points and tests](guardrails/backend/README.md) |
+| FutrX app | [Create, build and turn it off](local-development.md#add-a-futrx-app) |
 | UI | [Modules, lifecycle, styling, accessibility and tests](guardrails/frontend/README.md) |
 | Provisioning | [Shell, downloads, payloads and cleanup](guardrails/infrastructure/README.md) |
 | Coverage | [How the thresholds work](guardrails/coverage.md) |
