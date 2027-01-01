@@ -69,7 +69,7 @@ if [[ $action != reset ]]; then
     app=$core/applications/$id
     package=$work/package
     mkdir -p "$app" "$package"
-    futrx=$(jq 'has("futrxApp")' "$src/application.json")
+    futrx=$(jq '.futrxApp != null' "$src/application.json")
     if [[ $futrx == true ]]; then tools/futrx-app create "$src" "$core"; fi
     # The FutrX app is built where it is. The loader only reads its settings.
     tar -C "$src" --exclude=./futrx-app -cf - . | tar -C "$app" -xf -

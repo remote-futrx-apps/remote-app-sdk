@@ -18,6 +18,52 @@ app=applications/s/sample
 set_manifest() { jq "$1" "$app/application.json" > "$tmp/manifest" && cp "$tmp/manifest" "$app/application.json"; }
 members() { unzip -Z1 "dist/sample@1.0.0-linux-$1.zip" | sort; }
 
+# The starter's own rules for a name, a sentence and an icon, without making one each time.
+mkdir -p "$tmp/core/templates/futrx-app" "$tmp/app"
+cat > "$tmp/core/templates/futrx-app/new-app.mjs" <<'JS'
+// Stands in for the starter of --package.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+const option = { type: "string" };
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { about: option, icon: option, folder: option, package: { type: "boolean" } } });
+mkdirSync(`${values.folder}/.data`, { recursive: true });
+writeFileSync(`${values.folder}/app`, "");
+writeFileSync(`${values.folder}/app.json`, JSON.stringify({ name: positionals.join(" "), about: values.about, icon: values.icon, package: true }));
+JS
+create() { # name, description, icon
+    rm -rf "$tmp/app/futrx-app"
+    jq -n --arg name "$1" --arg about "$2" --arg icon "$3" '{id: "sample", name: $name, description: $about, icon: $icon}' > "$tmp/app/application.json"
+    tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null
+}
+made() { jq -r "$1" "$tmp/app/futrx-app/app.json"; }
+for pair in cache=database disk=hard-drive memory=memory-stick chef-hat=chef-hat 'Not an icon=sparkles'; do
+    create Sample '-starts with a dash' "${pair%%=*}"
+    test "$(made .icon)" = "${pair#*=}"
+    test "$(made .about)" = '-starts with a dash'
+done
+emoji=$(printf '😀%.0s' {1..200})
+letters=$(printf '𝐀%.0s' {1..40})
+create "a$letters" "a$emoji" sparkles
+made '[.name, .about] | map(test("^a(😀|𝐀)+$"))| all' | grep -qx true
+test "$(made '.name | length')" = 30
+test "$(made '.about | length')" = 150 # One letter and 149 emoji that count twice.
+test -z "$(ls -A dist)"
+
+# What another branch or a stopped attempt left behind does not get in the way, and saved data stays.
+rm "$tmp/app/futrx-app/app" "$tmp/app/futrx-app/app.json"
+mkdir -p "$tmp/app/futrx-app/"{bin,frontend/dist}
+echo saved > "$tmp/app/futrx-app/.data/app.db"
+echo old > "$tmp/app/futrx-app/bin/app"
+tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null
+test "$(cat "$tmp/app/futrx-app/.data/app.db")" = saved
+test ! -e "$tmp/app/futrx-app/bin"
+# Source is never replaced.
+rm "$tmp/app/futrx-app/app.json"
+echo mine > "$tmp/app/futrx-app/notes.txt"
+if tools/futrx-app create "$tmp/app" "$tmp/core" > "$tmp/output" 2>&1; then exit 1; fi
+grep -q 'is incomplete' "$tmp/output"
+test "$(cat "$tmp/app/futrx-app/notes.txt")" = mine
+
 # Nothing else is needed: the field alone makes a working app.
 set_manifest '.futrxApp = {}'
 tools/dev check
@@ -47,14 +93,20 @@ for arch in amd64 arm64; do
 done
 ! cmp -s "$tmp/amd64" "$tmp/arm64" || exit 1
 
+# Without the app's own .gitignore, its generated and private files could be committed.
+git add -f "$app/futrx-app/.data/app.db"
+if tools/check --layout-only > "$tmp/output" 2>&1; then exit 1; fi
+grep -q 'Git tracks files' "$tmp/output"
+git rm -q --cached "$app/futrx-app/.data/app.db"
+
 # It may not turn into a service on the developer's computer.
 sed -i 's/"package": true/"package": false/' "$app/futrx-app/app.json"
 if tools/check > "$tmp/output" 2>&1; then exit 1; fi
 grep -q 'Keep "package": true' "$tmp/output"
 sed -i 's/"package": false/"package": true/' "$app/futrx-app/app.json"
 
-# Without the field the source stays, and the package leaves it out.
-set_manifest 'del(.futrxApp)'
+# Without a value the source stays, and the package leaves it out.
+set_manifest '.futrxApp = null'
 mkdir -p "$app/backend/container/cmd/sample" "$app/tests/backend/container/cmd/sample"
 printf 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("ok")\n}\n' > "$app/backend/container/cmd/sample/main.go"
 printf 'package main\n\nfunc Example() {\n\tmain()\n\t// Output: ok\n}\n' > "$app/tests/backend/container/cmd/sample/main_test.go"

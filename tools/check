@@ -20,6 +20,9 @@ fi
     fail "Only $dir belongs in this repository."
 # A FutrX app builds and keeps its packages in its own folder. Only its source is checked here.
 made=("$dir/futrx-app/"{.data,.cache,bin,frontend/dist,frontend/node_modules})
+tracked=$(git ls-files -- "${made[@]}" | head -n 3)
+[[ -z $tracked ]] || fail "Git tracks files that the FutrX app makes, and .data holds private data. Run: git rm -r --cached --ignore-unmatch ${made[*]}
+$tracked"
 skip=()
 for path in "${made[@]}"; do skip+=(-path "$path" -prune -o); done
 [[ -z $(find applications "${skip[@]}" ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."
@@ -35,7 +38,7 @@ if [[ -f $dir/infra/install.sh || -f $dir/infra/preinstall.sh || -f $dir/infra/p
 fi
 # Preview builds share the same package and cleanup requirements.
 if [[ $# == 1 && $1 == --layout-only ]]; then exit 0; fi
-if jq -e 'has("futrxApp")' "$dir/application.json" >/dev/null; then tools/futrx-app check "$dir"; fi
+if jq -e '.futrxApp != null' "$dir/application.json" >/dev/null; then tools/futrx-app check "$dir"; fi
 base=${1:-HEAD}
 base=$(git rev-parse --verify "$base^{commit}")
 # Tell the author early when this version cannot go live. Never fail, and say nothing offline.
