@@ -82,7 +82,8 @@ and optional browser tests, see the [SDK guide](README.md).
 
 A FutrX app is a web app with its own address, a Go server, Preact screens and
 SQLite. People open it from Remote or install it on their phone or desktop.
-Add this to `application.json`, in a new app or an existing one.
+Add this to `application.json`, in a new app or an existing one. It replaces a
+`web` block and needs `project` in `scopes`.
 
 ```json
 "futrxApp": {}

@@ -20,9 +20,16 @@ fi
     fail "Only $dir belongs in this repository."
 # A FutrX app builds and keeps its packages in its own folder. Only its source is checked here.
 made=("$dir/futrx-app/"{.data,.cache,bin,frontend/dist,frontend/node_modules})
-tracked=$(git ls-files -- "${made[@]}" | head -n 3)
-[[ -z $tracked ]] || fail "Git tracks files that the FutrX app makes, and .data holds private data. Run: git rm -r --cached --ignore-unmatch ${made[*]}
-$tracked"
+private=("${made[@]}" "$dir/futrx-app/.env")
+mapfile -t tracked < <(git ls-files -- "${private[@]}" 2>/dev/null)
+if [[ ${#tracked[@]} -gt 0 ]]; then
+    printf 'Validation failed: Git tracks %s private or generated files of the FutrX app, such as %s.\n' "${#tracked[@]}" "${tracked[0]}"
+    echo 'Take them out of Git. They stay on your disk:'
+    printf '  git rm -r -q --cached -f --ignore-unmatch'
+    printf ' %q' "${private[@]}"
+    printf '\nEarlier commits still hold them. If .data or .env was pushed, treat what it contains as public.\n'
+    exit 1
+fi >&2
 skip=()
 for path in "${made[@]}"; do skip+=(-path "$path" -prune -o); done
 [[ -z $(find applications "${skip[@]}" ! -type d ! -type f -print -quit) ]] || fail "Use regular files only."

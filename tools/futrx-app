@@ -34,41 +34,53 @@ create)
     fi
     [[ -f $template/new-app.mjs ]] && grep -q -- '--package' "$template/new-app.mjs" ||
         fail 'The pinned Core does not support futrxApp yet. Update the SDK first.'
-    # On the same disk as the repository, so that the finished starter appears in one step.
+    # Core checks the rest once the app exists. Do not create one that it will refuse.
+    jq -e '(.futrxApp | type) == "object"' "$dir/application.json" >/dev/null || fail 'Use "futrxApp": {} in application.json.'
+    jq -e '.web == null' "$dir/application.json" >/dev/null || fail 'Replace "web" with "futrxApp" in application.json. An app has one or the other.'
+    jq -e '.scopes | index("project")' "$dir/application.json" >/dev/null || fail 'Add "project" to scopes in application.json.'
+    # On the same disk as the repository. A killed attempt cannot remove its own folder.
     mkdir -p dist
+    find dist -maxdepth 1 -name '.futrx-app.*' -mmin +60 -exec rm -rf -- {} +
     work=$(mktemp -d "$PWD/dist/.futrx-app.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     # The manifest allows more than the starter does, which also uses these for the home screen.
     mapfile -d '' -t words < <(node -e '
         const app = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
         const tidy = (text, allowed) => [...String(text ?? "").replace(allowed, " ").replace(/\s+/g, " ").trim()];
-        const name = tidy(app.name, /[^\p{L}\p{N} .\x27-]/gu).join("").replace(/^[^\p{L}\p{N}]+/u, "");
+        const name = tidy(String(app.name ?? "").normalize("NFC"), /[^\p{L}\p{N} .\x27-]/gu).join("").replace(/^[^\p{L}\p{N}]+/u, "");
         // At most 30 characters, without cutting one in half.
         const short = [...name].slice(0, 30).join("").trim();
         // The limit of 300 counts an emoji as two.
         let about = "";
-        for (const letter of tidy(app.description, /[<>"\\]/g)) {
+        for (const letter of tidy(app.description, /[<>"\\\p{Cc}]/gu)) {
             if (about.length + letter.length > 300) break;
             about += letter;
         }
         const icon = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(app.icon ?? "") ? app.icon : "sparkles";
         // Three icons have another name in the set the starter draws from.
         const renamed = { cache: "database", disk: "hard-drive", memory: "memory-stick" };
-        const usable = /[a-z0-9]/i.test(short.normalize("NFD"));
+        // The starter needs a letter from a to z, and has no room for vowel signs.
+        const usable = /[a-z0-9]/i.test(short.normalize("NFD")) && !/\p{M}/u.test(String(app.name).normalize("NFC"));
         process.stdout.write([usable ? short : app.id.slice(0, 30), about, renamed[icon] ?? icon].join("\0") + "\0");
     ' "$dir/application.json")
     echo "Creating the FutrX app in $source"
     node "$template/new-app.mjs" "${words[0]}" --package --folder "$work/futrx-app" --about="${words[1]}" --icon="${words[2]}"
-    # Only a complete starter appears in the repository. Keep what an earlier one saved.
     if [[ -e $source ]]; then
-        if [[ -d $source/.data ]]; then
-            rm -rf -- "$work/futrx-app/.data"
-            mv -T -- "$source/.data" "$work/futrx-app/.data"
-        fi
-        rm -rf -- "$source"
+        # Saved data is never moved. Only what the app can make again goes, then the starter moves in around it.
+        find "$source" -mindepth 1 -maxdepth 1 ! -name .data -exec rm -rf -- {} +
+        if [[ -e $source/.data || -L $source/.data ]]; then rm -rf -- "$work/futrx-app/.data"; fi
+        trap '' INT TERM HUP
+        # app.json goes last, because it marks a complete app.
+        find "$work/futrx-app" -mindepth 1 -maxdepth 1 ! -name app.json -exec mv -t "$source" -- {} +
+        mv -- "$work/futrx-app/app.json" "$source/"
+        trap - INT TERM HUP
+    else
+        mv -T -- "$work/futrx-app" "$source"
     fi
-    mv -T "$work/futrx-app" "$source"
     echo "Created $source. Read its AGENTS.md, then make it yours. This tool never overwrites it."
+    if [[ ${words[0]} != "$(jq -r .name "$dir/application.json")" ]]; then
+        echo "It is called \"${words[0]}\" on the home screen. Change name in futrx-app/app.json if you want another one."
+    fi
     ;;
 check)
     ready

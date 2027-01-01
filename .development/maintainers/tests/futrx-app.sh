@@ -32,7 +32,7 @@ writeFileSync(`${values.folder}/app.json`, JSON.stringify({ name: positionals.jo
 JS
 create() { # name, description, icon
     rm -rf "$tmp/app/futrx-app"
-    jq -n --arg name "$1" --arg about "$2" --arg icon "$3" '{id: "sample", name: $name, description: $about, icon: $icon}' > "$tmp/app/application.json"
+    jq -n --arg name "$1" --arg about "$2" --arg icon "$3" '{id: "sample", futrxApp: {}, scopes: ["project"], name: $name, description: $about, icon: $icon}' > "$tmp/app/application.json"
     tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null
 }
 made() { jq -r "$1" "$tmp/app/futrx-app/app.json"; }
@@ -49,6 +49,21 @@ test "$(made '.name | length')" = 30
 test "$(made '.about | length')" = 150 # One letter and 149 emoji that count twice.
 test -z "$(ls -A dist)"
 
+for pair in 'Cafés=Cafés' 'हिन्दी Notes=sample' 'وصفات=sample'; do
+    create "${pair%%=*}" 'about' sparkles
+    test "$(made .name)" = "${pair#*=}"
+done
+
+# An app that Core refuses is not created.
+rm -rf "$tmp/app/futrx-app"
+for change in '.futrxApp = false' '.web = {}' '.scopes = ["global"]'; do
+    jq '.futrxApp = {} | .scopes = ["project"] | del(.web) | '"$change" "$tmp/app/application.json" > "$tmp/manifest"
+    mkdir -p "$tmp/refused" && cp "$tmp/manifest" "$tmp/refused/application.json"
+    if tools/futrx-app create "$tmp/refused" "$tmp/core" > "$tmp/output" 2>&1; then exit 1; fi
+    test ! -e "$tmp/refused/futrx-app"
+done
+create Sample about sparkles
+
 # What another branch or a stopped attempt left behind does not get in the way, and saved data stays.
 rm "$tmp/app/futrx-app/app" "$tmp/app/futrx-app/app.json"
 mkdir -p "$tmp/app/futrx-app/"{bin,frontend/dist}
@@ -57,6 +72,15 @@ echo old > "$tmp/app/futrx-app/bin/app"
 tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null
 test "$(cat "$tmp/app/futrx-app/.data/app.db")" = saved
 test ! -e "$tmp/app/futrx-app/bin"
+# Nor does a failure while clearing it touch the saved data.
+rm "$tmp/app/futrx-app/app.json" "$tmp/app/futrx-app/app"
+mkdir -p "$tmp/app/futrx-app/bin" "$tmp/commands"
+printf '#!/bin/sh\ncase "$*" in *futrx-app/bin*) exit 1 ;; esac\nexec %s "$@"\n' "$(command -v rm)" > "$tmp/commands/rm"
+chmod +x "$tmp/commands/rm"
+if PATH="$tmp/commands:$PATH" tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null 2>&1; then exit 1; fi
+test "$(cat "$tmp/app/futrx-app/.data/app.db")" = saved
+tools/futrx-app create "$tmp/app" "$tmp/core" > /dev/null
+test "$(cat "$tmp/app/futrx-app/.data/app.db")" = saved
 # Source is never replaced.
 rm "$tmp/app/futrx-app/app.json"
 echo mine > "$tmp/app/futrx-app/notes.txt"
@@ -94,10 +118,13 @@ done
 ! cmp -s "$tmp/amd64" "$tmp/arm64" || exit 1
 
 # Without the app's own .gitignore, its generated and private files could be committed.
-git add -f "$app/futrx-app/.data/app.db"
+git add -f "$app/futrx-app/.data/app.db" "$app/futrx-app/frontend/node_modules"
+echo 'changed since' > "$app/futrx-app/.data/app.db"
 if tools/check --layout-only > "$tmp/output" 2>&1; then exit 1; fi
-grep -q 'Git tracks files' "$tmp/output"
-git rm -q --cached "$app/futrx-app/.data/app.db"
+# The command it suggests works, and keeps the files.
+eval "$(grep '^  git rm' "$tmp/output")"
+test "$(cat "$app/futrx-app/.data/app.db")" = 'changed since'
+tools/check --layout-only
 
 # It may not turn into a service on the developer's computer.
 sed -i 's/"package": true/"package": false/' "$app/futrx-app/app.json"
