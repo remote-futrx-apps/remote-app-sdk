@@ -9,6 +9,8 @@ git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | t
 cd "$tmp/remote-app-sample"
 git init -q
 git remote add origin https://github.com/remote-futrx-apps/remote-app-sample.git
+# CI sets the name of the repository it runs for, and the tools read it first.
+export GITHUB_REPOSITORY=remote-futrx-apps/remote-app-sample
 commit() { git add -A && git -c user.name=Fixture -c user.email=fixture@localhost commit -q --allow-empty -m "$1"; }
 commit 'Blank starter'
 tools/start sample 'Sample <One>' 'Keeps "every" record'
