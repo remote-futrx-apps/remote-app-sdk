@@ -104,6 +104,23 @@ from the pinned Core. Commit that folder and make it yours, starting with its
 
 Read [how Remote runs it](https://docs.remote.futrx.com/dev/installable-applications/backends/#futrx-apps).
 
+### Use project secrets from either interface
+
+A Remote extension and a packaged FutrX app can both call the same
+`backend/main.go` handler. Set `backend.secrets` to `true` in the parent
+`application.json`, use project scope and declare `project-use`. Save each
+login once in the project's Secrets settings. In the host handler, use
+`req.Secrets()` to list logins, make HTTP requests, open SSH or database
+connections, or perform mail operations. Core checks user permissions and
+handles the credentials. Use `backend.mail` for mailbox access alone.
+
+The extension receives `remote` at activation. In a packaged FutrX app,
+import `remote` from `#core/transport/request.ts` in a transport module.
+Call a specific handler with `remote.backend.call("reports/latest", { body: {} })`.
+Core routes it to this installation. Use `remote.backend.fetch` for binary replies.
+Older generated apps keep their files. See the [Core guide](https://github.com/futrx-com/remote.futrx/blob/9cdcdc4b1e0ae802a39f57dee82e71cbf7ea7856/docs/dev/installable-applications/04-backends.md#project-secrets)
+for the client upgrade, scope and permission checks.
+
 ## 2. Prepare one development server per app
 
 1. Install [Remote](https://remote.futrx.com/) normally on a disposable Linux

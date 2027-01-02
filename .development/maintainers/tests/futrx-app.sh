@@ -92,6 +92,14 @@ test "$(cat "$tmp/app/futrx-app/notes.txt")" = mine
 set_manifest '.futrxApp = {}'
 tools/dev check
 test "$(jq -r .name "$app/futrx-app/app.json")" = 'Sample One'
+# Verify the packaged client exists in the pinned Core and exposes both call styles.
+node --input-type=module - "$app" <<'JS'
+import assert from "node:assert/strict";
+const { remote } = await import("./" + process.argv[2] + "/futrx-app/frontend/src/core/transport/request.ts");
+assert.equal(typeof remote.backend.call, "function");
+assert.equal(typeof remote.backend.fetch, "function");
+assert.equal(remote.backend.url("reports/latest"), "/_remote/backend/reports/latest");
+JS
 commit 'Starter'
 if git ls-files | grep -E '/(node_modules|dist|bin|\.data)/'; then echo 'Committed generated files' >&2; exit 1; fi
 
